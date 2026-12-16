@@ -1,7 +1,7 @@
 import {onPath,trunk,hitsTree} from './clearance.js'
 import {height,drape,inPond} from './land.js'
 import * as T from 'three'
-import {scene,structureOnly,Batch,V,C,rand,pick,pi,tau,sin,cos,texture,surface,winter,spring,time,growth,wind,clamp,flow,dusk} from './world.js'
+import {scene,structureOnly,Batch,V,C,rand,pick,pi,tau,sin,cos,texture,surface,winter,spring,summer,time,growth,wind,clamp,flow,dusk} from './world.js'
 import {map,along,north} from './catalog.js'
 // Plant only after the building shells and recreation areas have been located.
 let exclusion=[]
@@ -93,15 +93,16 @@ const atlas=texture(1024,1536,(ctx,w,h)=>{
 })
 const vs=`
 attribute vec3 center; attribute vec3 tint; attribute vec4 param;
-uniform float tm,win,born,spring;uniform vec4 gust;uniform vec3 flow;uniform float dusk;
+uniform float tm,win,born,spring,summer;uniform vec4 gust;uniform vec3 flow;uniform float dusk;
 varying vec2 tuv;varying vec3 hue;varying float dist; varying float mist;
 void main(){
  float x=param.y;float f=smoothstep(param.w,param.w+.32,born);
  vec3 c=center;
  float id=floor(x*16.);
  float scale=f;
- if(id>=24.)scale*=1.-spring;
+ if(id>=24.)scale*=(1.-spring)*(1.+.16*summer);
  else if(id>=16.)scale*=spring;
+ else scale*=1.+.16*summer;
  c.y*=min(1.,.7+.3*f);
  float breeze=sin(tm*1.42+c.x*1.26+c.z*.35)+.5*sin(tm*2.3+c.y*2.);
  c.x+=breeze*min(.084,c.y*.013);
@@ -125,10 +126,17 @@ void main(){
  float cap=smoothstep(-.35,.27,top+dusting);
  vec3 cold=mix(tint*vec3(.43,.53,.62),vec3(.14,.187,.21),.65);
  hue=mix(tint,mix(cold,vec3(.94,1.02,1.14),.12+.88*cap),win);
+ float canopyGrad=.5+.5*sin(center.y*.85+center.x*.6+center.z*.4);
  if(id<8.||(id>=12.&&id<16.)){
   float light=max(tint.r,tint.g);
   vec3 fresh=mix(vec3(.13,.52,.095),vec3(.42,.84,.14),.5+.5*sin(center.y+center.x*.7));
   hue=mix(hue,fresh*light,spring);
+  vec3 lush=id<4.?mix(vec3(.075,.37,.125),vec3(.22,.64,.19),canopyGrad):id<8.?mix(vec3(.055,.31,.115),vec3(.19,.55,.18),canopyGrad):mix(vec3(.07,.34,.12),vec3(.21,.58,.18),canopyGrad);
+  hue=mix(hue,lush*light,summer);
+ }else if(id<12.){
+  hue=mix(hue,tint*vec3(.68,1.24,.84)+vec3(.01,.045,.02)*canopyGrad,summer);
+ }else if(id>=24.){
+  hue=mix(hue,tint*vec3(.72,1.18,.78),summer);
  }
  hue*=mix(vec3(1.),vec3(.107,.145,.238),dusk);
  dist=-mv.z;mist=smoothstep(325.,481.,length((c.xz+vec2(30.,170.))*vec2(1.64,1.)))*smoothstep(28.,117.,cameraPosition.y);
@@ -149,7 +157,7 @@ function cards(data,cast){
  const attr=new T.InstancedInterleavedBuffer(new Float32Array(data),10)
  for(let [name,size,i] of [['center',3,0],['tint',3,3],['param',4,6]])geo.setAttribute(name,new T.InterleavedBufferAttribute(attr,size,i))
  geo.instanceCount=n;data.length=0
- let uniforms={tm:time,spring,win:winter,born:growth,gust:wind,flow,dusk,atlas:{value:atlas},fogC:{value:scene.fog.color},dens:fogDensity}
+ let uniforms={tm:time,spring,summer,win:winter,born:growth,gust:wind,flow,dusk,atlas:{value:atlas},fogC:{value:scene.fog.color},dens:fogDensity}
  let m=new T.ShaderMaterial({uniforms,vertexShader:vs,fragmentShader:fs,alphaToCoverage:true,side:T.DoubleSide})
  const o=new T.Mesh(geo,m);o.frustumCulled=false;scene.add(o)
  if(cast){

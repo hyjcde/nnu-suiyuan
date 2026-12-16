@@ -1,6 +1,6 @@
 import {height} from './land.js'
 import * as T from 'three'
-import {scene,C,V,time,winter,spring,wind,pi,tau,sin,cos,rand,pick,texture,growth,dusk,flow} from './world.js'
+import {scene,C,V,time,winter,spring,summer,wind,pi,tau,sin,cos,rand,pick,texture,growth,dusk,flow} from './world.js'
 export function weather(){
  const geo=new T.InstancedBufferGeometry(),data=[],tone=[]
  const count=11
@@ -37,14 +37,14 @@ export function weather(){
   data.push(rand(-32,32),rand(0,22),rand(-32,32),rand(.032,.078))
  }
  geo.setAttribute('origin',new T.InstancedBufferAttribute(new Float32Array(data),4));geo.setAttribute('dye',new T.InstancedBufferAttribute(new Float32Array(tone),4));geo.instanceCount=data.length/4
- let m=new T.ShaderMaterial({uniforms:{tm:time,win:winter,spr:spring,gust:wind,born:growth,flow,dusk},side:T.DoubleSide,alphaToCoverage:true,vertexShader:`
- attribute vec4 origin,dye;uniform float tm,win,spr,born;uniform vec4 gust;uniform vec3 flow;uniform float dusk; varying vec3 color; varying vec2 flake;
+ let m=new T.ShaderMaterial({uniforms:{tm:time,win:winter,spr:spring,sum:summer,gust:wind,born:growth,flow,dusk},side:T.DoubleSide,alphaToCoverage:true,vertexShader:`
+ attribute vec4 origin,dye;uniform float tm,win,spr,sum,born;uniform vec4 gust;uniform vec3 flow;uniform float dusk; varying vec3 color; varying vec2 flake;
  mat2 rotate(float a){return mat2(cos(a),-sin(a),sin(a),cos(a));}
  void main(){
  flake=vec2(0.);vec3 p=origin.xyz;float id=origin.x*42.76+origin.z*1.3;float t=tm+id;
  vec3 v=position*origin.w; color=dye.rgb;
  if(dye.a<1.5){
-  v*=1.-smoothstep(.21,.86,max(win,spr));
+  v*=1.-smoothstep(.21,.86,max(win,max(spr,sum)));
   v*=smoothstep(.48,.96,born);
   v.xy=rotate(id)*v.xy;
   if(dye.a<.5){
@@ -107,7 +107,7 @@ export function weather(){
     v*=win*.56*fade*smoothstep(.6,3.8,length(offset));
     color=vec3(1.28);
   }else{
-    v*=(1.-win)*(.55+.45*sin(t*2.15));color*=2.75;
+    v*=(1.-win)*(.55+.45*sin(t*2.15));color*=2.75*mix(vec3(1.),vec3(1.12,1.16,1.02),sum);
     p.x+=sin(t*.72);p.y+=sin(t*.84)*.51;
   }
   gl_Position=projectionMatrix*(viewMatrix*vec4(p,1.)+vec4(v,0.));
@@ -125,12 +125,12 @@ export function optics(renderer,camera){
  const target=new T.WebGLRenderTarget(2,2,{type:T.HalfFloatType,depthTexture:depth,samples:Math.min(renderer.capabilities.maxSamples,innerWidth<700?2:4)})
  let pos=new V()
  const fx=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,2)
- const uniforms={depth:{value:depth},lens:{value:new T.Vector4()},dusk,picture:{value:target.texture},source:{value:pos},win:winter,spr:spring,ratio:{value:1}}
+ const uniforms={depth:{value:depth},lens:{value:new T.Vector4()},dusk,picture:{value:target.texture},source:{value:pos},win:winter,spr:spring,sum:summer,ratio:{value:1}}
  const m=new T.ShaderMaterial({uniforms,vertexShader:`
  varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`
  varying vec2 v;
- uniform float win,spr,ratio;
+ uniform float win,spr,sum,ratio;
  uniform vec3 source;
  uniform float dusk;
  uniform sampler2D picture,depth;
@@ -147,8 +147,9 @@ export function optics(renderer,camera){
   if(z>lens.y*.98){
     vec3 sky=mix(vec3(1.1,.92,.71),vec3(.36,.68,.94),smoothstep(.41,1.,uv.y));
     vec3 springSky=mix(vec3(1.06,.98,.90),vec3(.40,.73,.96),smoothstep(.39,1.,uv.y));
+    vec3 summerSky=mix(vec3(.88,.97,1.05),vec3(.16,.54,.96),smoothstep(.34,.96,uv.y));
     vec3 evening=mix(vec3(1.,.45,.21),vec3(.034,.064,.155),smoothstep(.51,.91,uv.y));
-    c=mix(mix(mix(sky,springSky,spr),vec3(.69,.82,.95),win),evening,dusk);
+    c=mix(mix(mix(mix(sky,springSky,spr),summerSky,sum),vec3(.69,.82,.95),win),evening,dusk);
   }else{
    vec2 px=vec2(1./ratio,1.)/lens.w;
    float ao=0.;
@@ -196,13 +197,13 @@ export function optics(renderer,camera){
    vec3 halo=texture2D(picture,uv+vec2(cos(a),sin(a)*ratio)*p*.012).rgb;
    bloom+=max(vec3(0.),halo-.57);
   }
-  vec3 sun=vec3(1.,.65,.27);
+  vec3 sun=mix(vec3(1.,.65,.27),vec3(1.,.86,.62),sum);
   c+=bloom*(.031+dusk*.063);
   c+=sun*light*(.048*scatter*exp(-d*2.3)+.27*exp(-d*5.)+.76*exp(-d*23.));
   float lum=dot(c,vec3(.23,.67,.10));
-  c=mix(vec3(lum),c,mix(1.020,.845,win));
+  c=mix(vec3(lum),c,mix(mix(1.020,1.095,sum),.845,win));
   c=max(vec3(0.),c-vec3(.026,.021,.016)*(1.-dusk*.7));
-  c*=mix(mix(vec3(1.12,1.05,.99),vec3(1.06,1.07,1.03),spr),vec3(1.04,1.07,1.16),win);
+  c*=mix(mix(mix(vec3(1.12,1.05,.99),vec3(1.06,1.07,1.03),spr),vec3(1.02,1.09,1.08),sum),vec3(1.04,1.07,1.16),win);
   c=(c*(2.12*c+.18))/(c*(1.98*c+.77)+.24);
   c+=vec3(.006,.011,.016);
   vec2 x=(v-.5)*1.67;

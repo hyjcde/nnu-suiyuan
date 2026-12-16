@@ -9,7 +9,7 @@ import {sparrows} from "./birds.js"
 import {weather,optics} from "./air.js"
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {scene,structureOnly,litAt,glow,V,C,dusk,flow,pi,time,growth,groups,wind,smooth,winter,spring} from './world.js'
+import {scene,structureOnly,litAt,glow,V,C,dusk,flow,pi,time,growth,groups,wind,smooth,winter,spring,summer} from './world.js'
 import {growTrees,fogDensity} from './trees.js'
 import {buildGrounds,animateLake,lampGroup} from './grounds.js'
 const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})
@@ -99,10 +99,10 @@ const views=[
 ]
 for(const [,eye,look,light] of views){
  eye[1]+=height(eye[0],eye[2]);look[1]+=height(look[0],look[2])
- if(light?.spring){
+ if(light?.spring||light?.summer){
   const p=new V(...eye)
   clearEye(p);checkEye(p);p.toArray(eye)
-  if(verify&&!safe(p.x,p.z))throw Error('赏花机位被占用 '+eye)
+  if(verify&&!safe(p.x,p.z))throw Error('赏景机位被占用 '+eye)
  }
 }
 let night=0
@@ -119,9 +119,10 @@ function move(i,sync=true){
  const lighting=views[i][3]
  if(lighting){
   if(night!==lighting.night)$('sunset').click()
-  const next=lighting.spring?2:lighting.winter
+  const next=lighting.summer?3:lighting.spring?2:lighting.winter
   if(season!==next)change(next)
   if(!started&&next===2)spring.value=1
+  if(!started&&next===3)summer.value=1
  }
  $('current').textContent=views[i][0]
  Array.from($('list').querySelectorAll('button')).forEach((b,j)=>b.setAttribute('aria-current',j===i))
@@ -167,10 +168,11 @@ if(!document.documentElement.requestFullscreen&&!document.documentElement.webkit
 document.addEventListener('fullscreenchange',()=>{$('full').title=document.fullscreenElement?'退出全屏':'全屏'})
 function change(n){
  season=n
- for(const [i,id] of ['fall','snow','spring'].entries())$(id).setAttribute('aria-pressed',i===n)
- sound.chime([1,4,6][n])
+ for(const [i,id] of ['fall','snow','spring','summer'].entries())$(id).setAttribute('aria-pressed',i===n)
+ sound.chime([1,4,6,3][n])
 }
 $('spring').onclick=()=>{movie.stop();change(2)}
+$('summer').onclick=()=>{movie.stop();change(3)}
 $('fall').onclick=()=>{movie.stop();change(0)};$('snow').onclick=()=>{movie.stop();change(1)}
 controls.addEventListener('start',()=>{travel=null})
 window.addEventListener('keydown',e=>{
@@ -179,7 +181,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Home')move(0)
  if(e.key.toLowerCase()==='m')$('music').click()
  if(e.key.toLowerCase()==='r')$('grow').click()
- if(e.key.toLowerCase()==='s'){movie.stop();change((season+1)%3)}
+ if(e.key.toLowerCase()==='s'){movie.stop();change((season+1)%4)}
  if(e.key==='ArrowRight')move((active+1)%presets)
  if(e.key==='ArrowLeft')move((active+presets-1)%presets)
 })
@@ -208,7 +210,7 @@ for(const event of ['pointerdown','pointermove','keydown','wheel'])window.addEve
 },{passive:true})
 const movie=cinema(camera,controls,()=>{
  walk.leave();travel=null;menu(false)
- if(season===2)change(0)
+ if(season>=2)change(0)
 },()=>season,(n,i)=>{
  if(n!==null)return change(n)
  active=i
@@ -241,6 +243,7 @@ const pilot=navigate(canvas,controls,camera,{
 let lights=0,shadowMode=-1
 const autumn=new C(0xffe5b7),ice=new C(0xe0edff),gold=new C(0xe1d6bf),fog=new C(0xcadbe6),sky=new C(0xfff3db)
 const ivory=new C(0xfff4d9),haze=new C(0xede9d9),azure=new C(0xcbeeed)
+const sunlight=new C(0xfff9ea),summerHemi=new C(0xbce0ff),summerSky=new C(0x8ec9f5),summerFog=new C(0xcbe2f0)
 const targetMin=new V(-245,-4,-540),targetMax=new V(190,48,228)
 const twilight=new C(0x8198cd),nightFog=new C(0x746975)
 function frame(t){
@@ -276,15 +279,16 @@ function frame(t){
  const rate=dt*.35*(movie.active?speed:1)
  winter.value+=T.MathUtils.clamp(Number(season===1)-winter.value,-rate,rate)
  spring.value+=T.MathUtils.clamp(Number(season===2)-spring.value,-rate,rate)
- const w=winter.value,s=smooth(spring.value)
+ summer.value+=T.MathUtils.clamp(Number(season===3)-summer.value,-rate,rate)
+ const w=winter.value,s=smooth(spring.value),u=smooth(summer.value)
  dusk.value+=Math.sign(night-dusk.value)*Math.min(Math.abs(night-dusk.value),dt*.56)
  lampGroup.visible=dusk.value>.005
  const evening=smooth(dusk.value)
- sun.color.copy(autumn).lerp(ice,w).lerp(ivory,s);sun.intensity=(3.65-w*1.92)*(1-.915*evening)
- hemi.intensity=(1.42+.35*w)*(1-.575*evening);hemi.color.set(0xdeeaff).lerp(twilight,evening)
- scene.background.copy(sky).lerp(ice,w).lerp(azure,s)
- scene.fog.color.copy(gold).lerp(fog,w).lerp(haze,s).lerp(nightFog,evening)
- scene.fog.density=fogDensity.value=(.0055+w*.0042-s*.001)/(1+camera.position.y*.014+high*11)
+ sun.color.copy(autumn).lerp(ice,w).lerp(ivory,s).lerp(sunlight,u);sun.intensity=(3.65-w*1.92+u*.45)*(1-.915*evening)
+ hemi.intensity=(1.42+.35*w+.18*u)*(1-.575*evening);hemi.color.set(0xdeeaff).lerp(summerHemi,u).lerp(twilight,evening)
+ scene.background.copy(sky).lerp(ice,w).lerp(azure,s).lerp(summerSky,u)
+ scene.fog.color.copy(gold).lerp(fog,w).lerp(haze,s).lerp(summerFog,u).lerp(nightFog,evening)
+ scene.fog.density=fogDensity.value=(.0055+w*.0042-s*.001-u*.0016)/(1+camera.position.y*.014+high*11)
  glow.value+=(lights-glow.value)*(1-Math.exp(-dt*3))
  const mode=camera.position.y>95?3:camera.position.z>110?1:camera.position.z< -21?2:0
  if(mode!==shadowMode||mode!==3&&Math.hypot(camera.position.x-sun.target.position.x,camera.position.z-sun.target.position.z)>87){
@@ -296,11 +300,11 @@ function frame(t){
   Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,far:span*3.6})
   sun.shadow.camera.updateProjectionMatrix()
  }
- const step=Math.floor(g*17)+20*Math.round(s*8)
+ const step=Math.floor(g*17)+20*Math.round(s*8)+200*Math.round(u*8)
  if(shadowStep!==step){
-  sun.position.set(46-10*s,35+8*s,16+11*s).multiplyScalar(sun.shadow.camera.right/45).add(sun.target.position)
+  sun.position.set(46-10*s-24*u,35+8*s+24*u,16+11*s+4*u).multiplyScalar(sun.shadow.camera.right/45).add(sun.target.position)
+  renderer.shadowMap.needsUpdate=true;shadowStep=step
  }
- if(shadowStep!==step){renderer.shadowMap.needsUpdate=true;shadowStep=step}
  
  caption(camera,now,movie.active||travel||!$('list').hidden||g<.92)
  $('credits').hidden=camera.position.y<115

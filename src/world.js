@@ -8,7 +8,7 @@ export function rand(a=0,b=1){seed=(Math.imul(seed,1664525)+1013904223)>>>0;retu
 export function isolated(fn){const start=seed;fn();seed=start}
 export const glow={value:0},dusk={value:0},flow={value:new V()}
 export const pick=arr=>arr[Math.floor(rand(0,arr.length))], clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
-export const spring = { value: 0 }
+export const spring = { value: 0 }, summer = { value: 0 }
 export const winter={value:0},time={value:0},growth={value:1},wind={value:new T.Vector4(0,0,0,0)}
 export function texture(w,h,paint){
  const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h)
@@ -34,10 +34,10 @@ export function surface(kind){
  mat.userData.building=['architecture','facade','masonry'].includes(kind)
  mat.customProgramCacheKey=()=>kind
  mat.onBeforeCompile=s=>{
- Object.assign(s.uniforms,{spring,winter,glow,litAt,dusk,noiseTex:{value:noise}})
+ Object.assign(s.uniforms,{spring,summer,winter,glow,litAt,dusk,noiseTex:{value:noise}})
  s.vertexShader='varying vec3 wp; varying vec3 norm;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
  wp=(modelMatrix*vec4(transformed,1.)).xyz;norm=normalize(mat3(modelMatrix)*normal);`)
- s.fragmentShader='uniform float dusk; uniform float glow; uniform vec3 litAt; uniform float spring,winter; uniform sampler2D noiseTex; varying vec3 wp; varying vec3 norm;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ s.fragmentShader='uniform float dusk; uniform float glow; uniform vec3 litAt; uniform float spring,summer,winter; uniform sampler2D noiseTex; varying vec3 wp; varying vec3 norm;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec3 p=wp;
  vec2 uvw=p.xz+vec2(.64,1.)*p.y;
  float n=texture2D(noiseTex,uvw*.19).r-.5;
@@ -51,10 +51,10 @@ export function surface(kind){
  float line=1.-smoothstep(.487-fwidth(grid.x),.50,max(gap.x,gap.y));
  float stone=texture2D(noiseTex,(floor(grid)+.5)/512.).r;
  if(col.r<.125&&col.g<.125){col*=.9+1.23*n+.59*d;snow*=.47+n;}else if(col.r>col.g){col*=.79+.22*line+.36*(stone-.5)+n*.67+d*.39;snow*=.58+d+n*.9;}
- else {col*=mix(vec3(1.),vec3(.54,1.28,.88),spring);col*=.92+1.28*n+1.4*d;
+ else {col*=mix(vec3(1.),vec3(.54,1.28,.88),spring)*mix(vec3(1.),vec3(.40,1.24,.66),summer);col*=.92+1.28*n+1.4*d;
  if(abs(p.x)<30.9&&p.z>2.&&p.z<51.){
   float turf=smoothstep(.32,1.03,length((p.xz-vec2(0.,26.))/vec2(29.,24.))+d*.5);
-  col*=mix(vec3(1.12,1.,.81),vec3(.56,.87,.67),turf);
+  col*=mix(mix(vec3(1.12,1.,.81),vec3(.78,1.14,.74),summer),mix(vec3(.56,.87,.67),vec3(.42,.86,.56),summer),turf);
  } snow=smoothstep(.04,.78,winter+n*.84+d);}
  `:kind==='granite'?`
  vec2 st=vec2(p.x+p.z,p.y);
@@ -70,7 +70,7 @@ export function surface(kind){
  col*=.99+.56*(texture2D(noiseTex,(floor(brick)+.5)/512.).r-.45)+.32*n;
  col=mix(col,vec3(.46,.5,.55),grout*.73);`:kind==='bark'?`
  col*=.97+texture2D(noiseTex,vec2((p.x+p.z)*1.36,p.y*.13)).r*1.52-.76+d;
- snow*=smoothstep(.23,.83,norm.y)*.61;`:kind==='hedge'?`col*=.96+n*2.32+d*.7;`:`
+ snow*=smoothstep(.23,.83,norm.y)*.61;`:kind==='hedge'?`col*=mix(vec3(1.),vec3(.76,1.12,.82),summer)*(.96+n*2.32+d*.7);`:`
  col*=.98+n*.27+d*.22;
  if(${kind==='facade'?'true':'false'} && up<.2 && col.r>col.g*1.63 && col.g>col.b*1.3){
   vec2 q=vec2((p.x+p.z)*4.41,p.y*11.2);
@@ -94,7 +94,7 @@ export function surface(kind){
    float value=clamp(1.1+R.y*.94,0.,1.);
    float pane=fract(sin(dot(floor(vec2((p.x+p.z)/3.5,p.y/4.6)),vec2(7.1,4.32)))*333.3);
    float fresnel=pow(1.-abs(dot(normalize(p-cameraPosition),normalize(norm))),4.);
-   vec3 reflected=mix(vec3(.022,.032,.018),vec3(.09,.138,.184),smoothstep(.29,.77,R.y+light));
+   vec3 reflected=mix(vec3(.022,.032,.018),mix(vec3(.09,.138,.184),vec3(.11,.185,.265),summer),smoothstep(.29,.77,R.y+light));
    outgoingLight+=reflected*(.22+fresnel*.89)*value*(1.-.68*dusk);
    outgoingLight+=vec3(.87,.42,.11)*max(dusk*1.68,max(glow*(1.-smoothstep(2.,11.,distance(p,litAt))),winter*.46))*(.16+smoothstep(.47,.63,pane))*(1.-.48*value);
   }
