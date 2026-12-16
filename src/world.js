@@ -51,10 +51,10 @@ export function surface(kind){
  float line=1.-smoothstep(.487-fwidth(grid.x),.50,max(gap.x,gap.y));
  float stone=texture2D(noiseTex,(floor(grid)+.5)/512.).r;
  if(col.r<.125&&col.g<.125){col*=.9+1.23*n+.59*d;snow*=.47+n;}else if(col.r>col.g){col*=.79+.22*line+.36*(stone-.5)+n*.67+d*.39;snow*=.58+d+n*.9;}
- else {col*=mix(vec3(1.),vec3(.54,1.28,.88),spring)*mix(vec3(1.),vec3(.66,.96,.62),summer);col*=.92+1.28*n+1.4*d;
+ else {col*=mix(vec3(1.),vec3(.54,1.28,.88),spring)*mix(vec3(1.),vec3(.38,.68,.72),summer);col*=.92+1.28*n+1.4*d;
  if(abs(p.x)<30.9&&p.z>2.&&p.z<51.){
   float turf=smoothstep(.32,1.03,length((p.xz-vec2(0.,26.))/vec2(29.,24.))+d*.5);
-  col*=mix(mix(vec3(1.12,1.,.81),vec3(.92,.98,.72),summer),mix(vec3(.56,.87,.67),vec3(.52,.76,.52),summer),turf);
+  col*=mix(mix(vec3(1.12,1.,.81),vec3(.68,.80,.86),summer),mix(vec3(.56,.87,.67),vec3(.42,.58,.62),summer),turf);
  } snow=smoothstep(.04,.78,winter+n*.84+d);}
  `:kind==='granite'?`
  vec2 st=vec2(p.x+p.z,p.y);
