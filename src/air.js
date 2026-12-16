@@ -1,4 +1,5 @@
-import {height,inPond,waterLine} from './land.js'
+import {height,floorAt,onBridge} from './land.js'
+import {solids} from './landmarks.js'
 import * as T from 'three'
 import {scene,C,V,time,winter,spring,summer,wind,pi,tau,sin,cos,rand,pick,texture,growth,dusk,flow,isolated} from './world.js'
 export function weather(){
@@ -38,31 +39,44 @@ export function weather(){
  }
  isolated(()=>{
   const glows=[0xffe36e,0xffd54f,0xfff296,0xffcf48,0xf2e863]
-  function addFirefly(x,y,z,r){
+  function fireflyClear(x,z){
+   if(Math.abs(Math.abs(x-2)-2.38)<1.35&&Math.abs(Math.abs(z+52)-1.53)<1.35)return false
+   if(Math.abs(z-51.16)<2.&&Math.abs(x)<6.1)return false
+   for(const b of solids){
+    const dx=x-b.x,dz=z-b.z,c=Math.cos(b.a),s=Math.sin(b.a)
+    if(Math.abs(dx*c-dz*s)<b.w+1.65&&Math.abs(dx*s+dz*c)<b.d+1.65)return false
+   }
+   return true
+  }
+  function safeFloor(x,z){
+   let m=-9
+   for(const ox of [-1.2,0,1.2])for(const oz of [-1.2,0,1.2]){
+    const px=x+ox,pz=z+oz
+    m=Math.max(m,floorAt(px,pz),onBridge(px,pz)?1.18:-9)
+   }
+   return m
+  }
+  function addFirefly(x,z,lift,r){
+   if(!fireflyClear(x,z))return false
    const col=new C(pick(glows)).multiplyScalar(rand(.92,1.14))
    tone.push(col.r,col.g,col.b,5)
-   data.push(x,y,z,r)
+   data.push(x,safeFloor(x,z)+lift,z,r)
+   return true
   }
   // Defeng Garden pond surface & waterside foliage
-  for(let i=0;i<145;i++){
-   const nearPond=i<95
-   const x=nearPond?rand(-20,20):rand(-24,24)
-   const z=nearPond?rand(-61,-27):rand(-66,-22)
-   const baseY=inPond(x,z)?waterLine:height(x,z)
-   const lift=nearPond?rand(.36,2.35):rand(.55,3.25)
-   addFirefly(x,baseY+lift,z,rand(.019,.036))
+  for(let n=0,t=0;n<145&&t<1600;t++){
+   const nearPond=n<95
+   const x=nearPond?rand(-19.5,19.5):rand(-23.5,23.5)
+   const z=nearPond?rand(-60.5,-27.5):rand(-65,-23.5)
+   if(addFirefly(x,z,nearPond?rand(.70,2.35):rand(.75,3.15),rand(.022,.039)))n++
   }
   // Great Lawn & tree-lined margins
-  for(let i=0;i<155;i++){
+  for(let n=0,t=0;n<165&&t<1800;t++){
    let x,z
-   if(i<85){
-    x=rand(-26,26);z=rand(3,52)
-   }else if(i<130){
-    x=(i%2?1:-1)*rand(14,29);z=rand(2,54)
-   }else{
-    x=rand(-23,23);z=rand(43,56)
-   }
-   addFirefly(x,height(x,z)+rand(.52,3.45),z,rand(.020,.038))
+   if(n<95){x=rand(-25.5,25.5);z=rand(3.5,50)}
+   else if(n<140){x=(n%2?1:-1)*rand(14,28);z=rand(3,52)}
+   else{x=rand(-22,22);z=rand(42,55)}
+   if(addFirefly(x,z,rand(.72,3.25),rand(.022,.040)))n++
   }
  })
  geo.setAttribute('origin',new T.InstancedBufferAttribute(new Float32Array(data),4));geo.setAttribute('dye',new T.InstancedBufferAttribute(new Float32Array(tone),4));geo.instanceCount=data.length/4
@@ -103,16 +117,16 @@ export function weather(){
   float show=smoothstep(.18,.88,sum)*smoothstep(.22,.85,dusk)*smoothstep(.48,.96,born);
   float rate=1.05+.55*fract(sin(fid)*43758.5453);
   float wave=.5+.5*sin(tm*rate+fid*2.7);
-  float pulse=.12+.88*pow(wave,1.9);
-  p.x+=sin(tm*.42+fid)*1.05+cos(tm*.23+fid*1.7)*.55;
-  p.y+=sin(tm*.55+fid*1.3)*.42+.18*cos(tm*.31+fid*.7);
-  p.z+=cos(tm*.38+fid*1.1)*1.05+sin(tm*.27+fid*1.9)*.55;
+  float pulse=.18+.82*pow(wave,1.75);
+  p.x+=sin(tm*.42+fid)*.78+cos(tm*.23+fid*1.7)*.37;
+  p.y+=sin(tm*.55+fid*1.3)*.26+.12*cos(tm*.31+fid*.7);
+  p.z+=cos(tm*.38+fid*1.1)*.78+sin(tm*.27+fid*1.9)*.37;
   float dist=length(p-cameraPosition);
   float angle=float(gl_VertexID-1)*6.2831853/11.;
   flake=gl_VertexID>0&&gl_VertexID<=12?vec2(cos(angle),sin(angle)):vec2(0.);
   float size=origin.w*(1.+clamp(dist*.012,0.,.52))*show*(.58+.52*pulse)*smoothstep(.9,3.,dist);
   v=vec3(flake*size,0.);
-  color*=(.32+1.02*pulse)*show;
+  color*=(.38+1.26*pulse)*show;
   gl_Position=projectionMatrix*(viewMatrix*vec4(p,1.)+vec4(v,0.));
  }else if(dye.a>3.5){
   p.y-=tm*(.44+.16*cos(id));
