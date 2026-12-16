@@ -284,8 +284,8 @@ function frame(t){
  dusk.value+=Math.sign(night-dusk.value)*Math.min(Math.abs(night-dusk.value),dt*.56)
  lampGroup.visible=dusk.value>.005
  const evening=smooth(dusk.value)
- sun.color.copy(autumn).lerp(ice,w).lerp(ivory,s).lerp(sunlight,u);sun.intensity=(3.65-w*1.92+u*.45)*(1-.915*evening)
- hemi.intensity=(1.42+.35*w+.18*u)*(1-.575*evening);hemi.color.set(0xdeeaff).lerp(summerHemi,u).lerp(twilight,evening)
+ sun.color.copy(autumn).lerp(ice,w).lerp(ivory,s).lerp(sunlight,u);sun.intensity=(3.65-w*1.92+u*.22)*(1-.915*evening)
+ hemi.intensity=(1.42+.35*w+.10*u)*(1-.575*evening);hemi.color.set(0xdeeaff).lerp(summerHemi,u).lerp(twilight,evening)
  scene.background.copy(sky).lerp(ice,w).lerp(azure,s).lerp(summerSky,u)
  scene.fog.color.copy(gold).lerp(fog,w).lerp(haze,s).lerp(summerFog,u).lerp(nightFog,evening)
  scene.fog.density=fogDensity.value=(.0055+w*.0042-s*.001-u*.0016)/(1+camera.position.y*.014+high*11)

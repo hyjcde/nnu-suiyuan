@@ -628,13 +628,13 @@ export function buildGrounds(){
    for(let i=0;i<42;i++){
     const wx=40+side*rand(1.42,2.78),wy=rand(3.45,4.62),wz=rand(-22.48,-22.14)
     raceme(wx,wy,wz,rand(.78,1.34))
-    if(i%3===0)foliage(wx,wy+.22,wz+.06,rand(.24,.44),pick([0x537532,0x678a3d]),rand(.65,1.08))
+    if(i%3===0)foliage(wx,Math.min(wy+.08,4.52),wz+.02,rand(.20,.34),pick([0x537532,0x678a3d]),rand(.65,1.02))
    }
   }
   for(let i=0;i<48;i++){
-   const wx=40+rand(-2.85,2.85),wy=rand(4.58,4.96),wz=rand(-22.45,-22.2)
+   const wx=40+rand(-2.85,2.85),wy=rand(4.54,4.72),wz=rand(-22.45,-22.2)
    raceme(wx,wy,wz,Math.abs(wx-40)<1.35?rand(.44,.68):rand(.65,1.08))
-   if(i%2===0)foliage(wx,wy+.18,wz+.04,rand(.22,.4),pick([0x537532,0x678a3d]),rand(.65,1.05))
+   if(i%3===0&&Math.abs(wx-40)>1.2)foliage(wx,rand(4.42,4.54),rand(-22.48,-22.36),rand(.18,.30),pick([0x537532,0x678a3d]),rand(.65,.98))
   }
   for(let i=0;i<36;i++)
    raceme(40+rand(-.85,.85),rand(3.05,3.48),rand(-25.4,-33.8),rand(.55,.98))

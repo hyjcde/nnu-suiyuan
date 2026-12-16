@@ -201,9 +201,9 @@ export function optics(renderer,camera){
   c+=bloom*(.031+dusk*.063);
   c+=sun*light*(.048*scatter*exp(-d*2.3)+.27*exp(-d*5.)+.76*exp(-d*23.));
   float lum=dot(c,vec3(.23,.67,.10));
-  c=mix(vec3(lum),c,mix(mix(1.020,1.095,sum),.845,win));
+  c=mix(vec3(lum),c,mix(mix(1.020,1.025,sum),.845,win));
   c=max(vec3(0.),c-vec3(.026,.021,.016)*(1.-dusk*.7));
-  c*=mix(mix(mix(vec3(1.12,1.05,.99),vec3(1.06,1.07,1.03),spr),vec3(1.02,1.09,1.08),sum),vec3(1.04,1.07,1.16),win);
+  c*=mix(mix(mix(vec3(1.12,1.05,.99),vec3(1.06,1.07,1.03),spr),vec3(1.04,1.05,1.06),sum),vec3(1.04,1.07,1.16),win);
   c=(c*(2.12*c+.18))/(c*(1.98*c+.77)+.24);
   c+=vec3(.006,.011,.016);
   vec2 x=(v-.5)*1.67;

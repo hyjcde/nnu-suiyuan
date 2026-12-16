@@ -51,10 +51,10 @@ export function surface(kind){
  float line=1.-smoothstep(.487-fwidth(grid.x),.50,max(gap.x,gap.y));
  float stone=texture2D(noiseTex,(floor(grid)+.5)/512.).r;
  if(col.r<.125&&col.g<.125){col*=.9+1.23*n+.59*d;snow*=.47+n;}else if(col.r>col.g){col*=.79+.22*line+.36*(stone-.5)+n*.67+d*.39;snow*=.58+d+n*.9;}
- else {col*=mix(vec3(1.),vec3(.54,1.28,.88),spring)*mix(vec3(1.),vec3(.40,1.24,.66),summer);col*=.92+1.28*n+1.4*d;
+ else {col*=mix(vec3(1.),vec3(.54,1.28,.88),spring)*mix(vec3(1.),vec3(.66,.96,.62),summer);col*=.92+1.28*n+1.4*d;
  if(abs(p.x)<30.9&&p.z>2.&&p.z<51.){
   float turf=smoothstep(.32,1.03,length((p.xz-vec2(0.,26.))/vec2(29.,24.))+d*.5);
-  col*=mix(mix(vec3(1.12,1.,.81),vec3(.78,1.14,.74),summer),mix(vec3(.56,.87,.67),vec3(.42,.86,.56),summer),turf);
+  col*=mix(mix(vec3(1.12,1.,.81),vec3(.92,.98,.72),summer),mix(vec3(.56,.87,.67),vec3(.52,.76,.52),summer),turf);
  } snow=smoothstep(.04,.78,winter+n*.84+d);}
  `:kind==='granite'?`
  vec2 st=vec2(p.x+p.z,p.y);
@@ -70,7 +70,7 @@ export function surface(kind){
  col*=.99+.56*(texture2D(noiseTex,(floor(brick)+.5)/512.).r-.45)+.32*n;
  col=mix(col,vec3(.46,.5,.55),grout*.73);`:kind==='bark'?`
  col*=.97+texture2D(noiseTex,vec2((p.x+p.z)*1.36,p.y*.13)).r*1.52-.76+d;
- snow*=smoothstep(.23,.83,norm.y)*.61;`:kind==='hedge'?`col*=mix(vec3(1.),vec3(.76,1.12,.82),summer)*(.96+n*2.32+d*.7);`:`
+ snow*=smoothstep(.23,.83,norm.y)*.61;`:kind==='hedge'?`col*=mix(vec3(1.),vec3(.86,1.03,.84),summer)*(.96+n*2.32+d*.7);`:`
  col*=.98+n*.27+d*.22;
  if(${kind==='facade'?'true':'false'} && up<.2 && col.r>col.g*1.63 && col.g>col.b*1.3){
   vec2 q=vec2((p.x+p.z)*4.41,p.y*11.2);

@@ -131,12 +131,12 @@ void main(){
   float light=max(tint.r,tint.g);
   vec3 fresh=mix(vec3(.13,.52,.095),vec3(.42,.84,.14),.5+.5*sin(center.y+center.x*.7));
   hue=mix(hue,fresh*light,spring);
-  vec3 lush=id<4.?mix(vec3(.075,.37,.125),vec3(.22,.64,.19),canopyGrad):id<8.?mix(vec3(.055,.31,.115),vec3(.19,.55,.18),canopyGrad):mix(vec3(.07,.34,.12),vec3(.21,.58,.18),canopyGrad);
+  vec3 lush=id<4.?mix(vec3(.09,.34,.11),vec3(.24,.56,.17),canopyGrad):id<8.?mix(vec3(.07,.29,.10),vec3(.20,.49,.16),canopyGrad):mix(vec3(.08,.31,.11),vec3(.22,.52,.16),canopyGrad);
   hue=mix(hue,lush*light,summer);
  }else if(id<12.){
-  hue=mix(hue,tint*vec3(.68,1.24,.84)+vec3(.01,.045,.02)*canopyGrad,summer);
+  hue=mix(hue,tint*vec3(.80,1.08,.84)+vec3(.006,.022,.01)*canopyGrad,summer);
  }else if(id>=24.){
-  hue=mix(hue,tint*vec3(.72,1.18,.78),summer);
+  hue=mix(hue,tint*vec3(.82,1.08,.82),summer);
  }
  hue*=mix(vec3(1.),vec3(.107,.145,.238),dusk);
  dist=-mv.z;mist=smoothstep(325.,481.,length((c.xz+vec2(30.,170.))*vec2(1.64,1.)))*smoothstep(28.,117.,cameraPosition.y);
