@@ -41,7 +41,7 @@ export function weather(){
   const glows=[0xffe36e,0xffd54f,0xfff296,0xffcf48,0xf2e863]
   function fireflyClear(x,z){
    if(Math.abs(Math.abs(x-2)-2.38)<1.35&&Math.abs(Math.abs(z+52)-1.53)<1.35)return false
-   if(Math.abs(z-51.16)<2.&&Math.abs(x)<6.1)return false
+   if(Math.abs(z-51.16)<2.&&Math.abs(x)<6.1||Math.hypot(x,z-48.36)<1.45||Math.hypot(x+9,z+31)<2.9)return false
    for(const b of solids){
     const dx=x-b.x,dz=z-b.z,c=Math.cos(b.a),s=Math.sin(b.a)
     if(Math.abs(dx*c-dz*s)<b.w+1.65&&Math.abs(dx*s+dz*c)<b.d+1.65)return false
