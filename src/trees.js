@@ -44,14 +44,22 @@ function paintFlowers(c){
   c.bezierCurveTo(-w,-h*.36,-w*.62,-h,0,-h)
   c.bezierCurveTo(w*.8,-h,w*.66,-h*.24,0,0);c.fill();c.restore()
  }
- function lotusPetal(x,y,a,w,h,base,mid,tip){
+ function lotusPetal(x,y,a,w,h,base,mid,tip,shade=.16){
   c.save();c.translate(x,y);c.rotate(a)
+  c.shadowColor='rgba(155,78,108,.24)';c.shadowBlur=6
   const g=c.createLinearGradient(0,0,0,-h)
-  g.addColorStop(0,base);g.addColorStop(.52,mid);g.addColorStop(1,tip)
+  g.addColorStop(0,base);g.addColorStop(.46,mid);g.addColorStop(.86,tip);g.addColorStop(1,tip)
   c.fillStyle=g;c.beginPath();c.moveTo(0,0)
-  c.bezierCurveTo(-w*.92,-h*.28,-w*.68,-h*.76,0,-h)
-  c.bezierCurveTo(w*.68,-h*.76,w*.92,-h*.28,0,0);c.fill()
-  c.strokeStyle='rgba(255,255,255,.32)';c.lineWidth=2.5;c.beginPath();c.moveTo(0,-h*.14);c.lineTo(0,-h*.86);c.stroke()
+  c.bezierCurveTo(-w*.95,-h*.26,-w*.70,-h*.74,0,-h)
+  c.bezierCurveTo(w*.70,-h*.74,w*.95,-h*.26,0,0);c.fill()
+  c.shadowBlur=0
+  const ao=c.createLinearGradient(0,0,0,-h*.45)
+  ao.addColorStop(0,`rgba(148,68,96,${shade})`);ao.addColorStop(1,'rgba(148,68,96,0)')
+  c.fillStyle=ao;c.fill()
+  c.strokeStyle='rgba(210,115,146,.16)';c.lineWidth=1.4
+  for(const s of [-.24,0,.24]){
+   c.beginPath();c.moveTo(0,-h*.08);c.quadraticCurveTo(w*s*.9,-h*.48,w*s*.35,-h*.86);c.stroke()
+  }
   c.restore()
  }
  function rosette(x,y,r,n,base,edge){
@@ -88,29 +96,33 @@ function paintFlowers(c){
   c.save();c.translate(128+256*k,1664)
   if(k===0||k===3){
    const blush=k===3
-   for(const [a,w,h] of [[-1.18,44,126],[1.18,44,126],[-.68,52,156],[.68,52,156],[0,50,164]])
-    lotusPetal(0,68,a,w,h,blush?'#f7faee':'#fff4f7',blush?'#ffffff':'#ffd3e2',blush?'#f69eb9':'#e65285')
-   c.fillStyle='#f4c236';c.beginPath();c.ellipse(0,26,34,22,0,0,tau);c.fill()
-   c.fillStyle='#ffe87a';c.beginPath();c.ellipse(0,20,25,13,0,0,tau);c.fill()
-   c.fillStyle='#c98212'
-   for(let i=-4;i<=4;i++){c.beginPath();c.arc(i*6.5,22+Math.abs(i)*1.4,3.1,0,tau);c.fill()}
-   for(const [a,w,h] of [[-.82,42,92],[.82,42,92],[-.34,44,102],[.34,44,102]])
-    lotusPetal(0,74,a,w,h,'#ffffff',blush?'#fff8fa':'#ffe3ec',blush?'#f5a9c2':'#ee6c98')
-   lotusPetal(0,80,0,34,76,'#ffffff','#fff4f8',blush?'#f7b8cc':'#f17ea4')
-   for(const s of [-1,1])lotusPetal(0,82,s*.95,18,34,'#4d6b31','#6b8f42','#88aa54')
+   for(const [a,w,h] of [[-1.24,42,118],[1.22,40,122],[-.82,48,146],[.84,46,150],[-.38,50,162],[.40,48,158],[.02,48,166]])
+    lotusPetal(0,68,a,w,h,blush?'#eff3e4':'#f9e9ee',blush?'#fdf7f8':'#f9cddd',blush?'#eb9bb6':'#dc6690',.22)
+   const cg=c.createRadialGradient(0,18,4,0,18,40)
+   cg.addColorStop(0,'#f7d96c');cg.addColorStop(.58,'#e5a82e');cg.addColorStop(1,'rgba(229,168,46,0)')
+   c.fillStyle=cg;c.beginPath();c.ellipse(0,18,38,26,0,0,tau);c.fill()
+   c.fillStyle='#b57214'
+   for(let i=-4;i<=4;i++){c.beginPath();c.arc(i*6.2,14+Math.abs(i)*1.2,2.6,0,tau);c.fill()}
+   for(const [a,w,h] of [[-.94,40,92],[.92,42,94],[-.48,42,98],[.46,42,96],[0,34,76]])
+    lotusPetal(0,76,a,w,h,blush?'#f9f8f2':'#fdf4f7',blush?'#fcf2f5':'#fbdce7',blush?'#eea9c1':'#e4799f',.14)
+   for(const [a,w,h] of [[-.96,17,32],[.96,17,32],[0,16,28]])
+    lotusPetal(0,82,a,w,h,'#425e29','#5d7e39','#789a4a',.1)
   }else if(k===1){
-   for(const [a,w,h] of [[-.72,44,148],[.72,44,148],[-.34,48,172],[.34,48,172],[0,46,178]])
-    lotusPetal(0,78,a,w,h,'#fff5f8','#ffc8da','#df477b')
-   c.fillStyle='#ffd95c';c.beginPath();c.ellipse(0,34,19,12,0,0,tau);c.fill()
-   for(const [a,w,h] of [[-.44,40,124],[.44,40,124],[0,44,132]])
-    lotusPetal(0,82,a,w,h,'#ffffff','#ffe1eb','#ec6290')
-   for(const s of [-1,1])lotusPetal(0,88,s*.75,18,38,'#49672e','#6b8d42','#88ab54')
+   for(const [a,w,h] of [[-.82,42,140],[.80,44,144],[-.42,48,166],[.40,46,168],[.02,46,174]])
+    lotusPetal(0,78,a,w,h,'#f8eaef','#f6bfd3','#d45886',.24)
+   const cg=c.createRadialGradient(0,34,2,0,34,22)
+   cg.addColorStop(0,'#f7d56a');cg.addColorStop(1,'rgba(232,175,52,0)')
+   c.fillStyle=cg;c.beginPath();c.ellipse(0,34,21,14,0,0,tau);c.fill()
+   for(const [a,w,h] of [[-.52,40,122],[.50,40,126],[-.16,42,132],[.18,40,128]])
+    lotusPetal(0,82,a,w,h,'#fcf4f6','#fad5e3','#e27098',.15)
+   for(const [a,w,h] of [[-.76,17,36],[.76,17,36],[0,15,30]])
+    lotusPetal(0,88,a,w,h,'#405c27','#5e803a','#7a9d4c',.1)
   }else{
-   c.strokeStyle='#4e7032';c.lineWidth=10;c.beginPath();c.moveTo(0,118);c.lineTo(0,78);c.stroke()
-   for(const [a,w,h] of [[-.22,34,148],[.22,34,148],[0,42,170]])
-    lotusPetal(0,86,a,w,h,'#f5f6e6','#ffacc6','#d6346a')
-   lotusPetal(0,88,0,26,154,'#fff8fa','#ffbfd3','#e2487c')
-   for(const s of [-1,1])lotusPetal(0,92,s*.48,16,44,'#49682e','#698c40','#88aa55')
+   for(const [a,w,h] of [[-.26,34,144],[.26,34,146],[0,42,168]])
+    lotusPetal(0,86,a,w,h,'#eef1e0','#f4aec6','#cf4b79',.22)
+   lotusPetal(0,88,.02,28,152,'#fbf4f6','#f8c4d6','#dc608d',.12)
+   for(const [a,w,h] of [[-.52,16,42],[.52,16,42],[0,15,38]])
+    lotusPetal(0,90,a,w,h,'#405d28','#5d7f39','#789a4a',.1)
   }
   c.restore()
  }
@@ -143,12 +155,13 @@ void main(){
  float scale=f;
  bool isLotus=id>=24.&&id<28.;
  if(id>=28.)scale*=(1.-spring)*(1.+.16*summer);
- else if(isLotus){float sf=smoothstep(.04,.96,summer);scale*=sf;c.y=mix(-.76,c.y,smoothstep(0.,.85,summer));}
+ else if(isLotus){float u=smoothstep(0.,1.,summer);float fh=c.y+.76;c.y=-.76-.035*(1.-u)+fh*u;scale*=smoothstep(.04,.92,u)*step(.008,u);}
  else if(id>=16.)scale*=spring;
  else scale*=1.+.16*summer;
  if(!isLotus)c.y*=min(1.,.7+.3*f);
- float breeze=sin(tm*1.42+c.x*1.26+c.z*.35)+.5*sin(tm*2.3+c.y*2.);
- if(isLotus){c.x+=breeze*.022;c.z+=breeze*.016;}
+ float ly=isLotus?(c.y+.76):c.y;
+ float breeze=sin(tm*1.42+c.x*1.26+c.z*.35)+.5*sin(tm*2.3+ly*2.);
+ if(isLotus){float lift=max(0.,ly-.04);c.x+=breeze*lift*.034;c.z+=breeze*lift*.025;}
  else{c.x+=breeze*min(.084,c.y*.013);c.y+=breeze*.023;}
  vec2 delta=c.xz-gust.xy;
  float distance3D=length(vec3(delta,(c.y-flow.y)*.69));

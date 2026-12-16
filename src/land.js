@@ -46,17 +46,19 @@ function segDist(x,z,a,b,c,d){
 }
 export function pondClear(x,z,margin=0){
  if(!inPond(x,z)||onBridge(x,z))return false
- if(Math.abs(x-2)<3.45+margin&&Math.abs(z+52)<2.75+margin)return false
- if(Math.abs(x-2)<1.95+margin&&z< -54+margin&&z> -60-margin)return false
- if(Math.hypot(x-19,z+42)<2.2+margin||Math.hypot(x-18.6,z+52.7)<2.05+margin)return false
- if(Math.hypot(x+9,z+31)<2.25+margin)return false
+ if(Math.abs(x-2)<3.75+margin&&Math.abs(z+52)<3.05+margin)return false
+ if(Math.abs(x-2)<2.25+margin&&z< -54+margin&&z> -60-margin)return false
+ if(Math.hypot(x-19,z+42)<2.45+margin||Math.hypot(x-18.6,z+52.7)<2.3+margin)return false
+ if(Math.hypot(x+9,z+31)<2.45+margin)return false
  for(let i=1;i<bridge.length;i++){
   const [u,v]=bridge[i-1],[a,b]=bridge[i]
-  if(segDist(x,z,u,v,a,b)<1.25+margin)return false
+  if(segDist(x,z,u,v,a,b)<1.52+margin)return false
  }
+ const rockShore=x< -12||z< -56&&x>7
+ const shoreGap=(rockShore?1.35:.85)+margin
  for(let i=0,j=pondEdge.length-1;i<pondEdge.length;j=i++){
   const [u,v]=pondEdge[j],[a,b]=pondEdge[i]
-  if(segDist(x,z,u,v,a,b)<.55+margin)return false
+  if(segDist(x,z,u,v,a,b)<shoreGap)return false
  }
  return true
 }

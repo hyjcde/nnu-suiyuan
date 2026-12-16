@@ -22,8 +22,8 @@ export function pond(pts){
  varying vec3 wp;varying vec4 vUv;
  void main(){
  vec2 p=wp.xz;
- float noiseA=texture2D(cloud,p*vec2(.028,.16)+t*.014).r;
- float noiseB=texture2D(cloud,p*vec2(.042,.27)-t*.023).r;
+ float noiseA=texture2D(cloud,p*vec2(.020,.10)+t*.012).r;
+ float noiseB=texture2D(cloud,p*vec2(.032,.18)-t*.019).r;
  float n=noiseA+noiseB-1.;
  vec2 ripples=vec2(0.);
  float ring=0.;
@@ -46,17 +46,18 @@ export function pond(pts){
   ring+=.36*crest;
   ripples+=delta*crest*.83;
  }
- vec2 uv=vUv.xy/vUv.w+vec2(n*.023,n*.076)+ripples*vec2(.023,.057);
- vec3 color=texture2D(tDiffuse,uv).rgb;
- vec3 base=mix(mix(vec3(.021,.084,.056),vec3(.032,.145,.118),s),vec3(.14,.24,.31),w);
+ vec2 uv=clamp(vUv.xy/vUv.w+vec2(n*.014,n*.038)+ripples*vec2(.018,.042),vec2(.003),vec2(.997));
+ vec2 blur=vec2(.0022,.0045);
+ vec3 color=texture2D(tDiffuse,uv).rgb*.5+texture2D(tDiffuse,clamp(uv+blur,vec2(.003),vec2(.997))).rgb*.25+texture2D(tDiffuse,clamp(uv-blur,vec2(.003),vec2(.997))).rgb*.25;
+ vec3 base=mix(mix(vec3(.021,.084,.056),vec3(.032,.142,.114),s),vec3(.14,.24,.31),w);
  float facing=abs(normalize(cameraPosition-wp).y);
- vec3 reflTint=mix(vec3(.78,.84,.92),vec3(.86,.95,.96),s);
- float reflMix=clamp((.66+.07*s)-(.5-.05*s)*facing,0.,1.);
+ vec3 reflTint=mix(vec3(.76,.83,.90),vec3(.82,.92,.91),s);
+ float reflMix=clamp((.58+.06*s)-(.44-.04*s)*facing,.14,.68);
  color=mix(base,color*reflTint,reflMix);
- color+=.16*max(0.,ring)+smoothstep(.21,.43,n)*(.29+.08*s*(1.-dusk));
+ color+=.14*max(0.,ring)+smoothstep(.27,.49,n)*(.18+.06*s*(1.-dusk))*vec3(.92,.97,1.);
  gl_FragColor=vec4(color*(1.-dusk*.34),1.);
  }`}
- const o=new Reflector(new T.ShapeGeometry(new T.Shape(pts.map(p=>new T.Vector2(p.x,-p.z-44)))),{shader,textureWidth:1024,textureHeight:640,multisample:0})
+ const o=new Reflector(new T.ShapeGeometry(new T.Shape(pts.map(p=>new T.Vector2(p.x,-p.z-44)))),{shader,textureWidth:768,textureHeight:480,multisample:0})
  Object.assign(o.material.uniforms,{t:time,w:winter,s:summer,wakes:{value:wakes},rings:{value:rings},dirs:{value:dirs},dusk,cloud:{value:noise}})
  o.name="pond";o.position.set(0,waterLine,-44);o.rotation.x=-Math.PI/2
  const update=o.onBeforeRender,eye=new T.Vector3(),rotation=new T.Quaternion()
