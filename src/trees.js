@@ -1,7 +1,7 @@
-import {onPath,trunk} from './clearance.js'
-import {height,drape} from './land.js'
+import {onPath,trunk,hitsTree} from './clearance.js'
+import {height,drape,inPond} from './land.js'
 import * as T from 'three'
-import {scene,structureOnly,Batch,V,C,rand,pick,pi,tau,sin,cos,texture,surface,winter,time,growth,wind,clamp,flow,dusk} from './world.js'
+import {scene,structureOnly,Batch,V,C,rand,pick,pi,tau,sin,cos,texture,surface,winter,spring,time,growth,wind,clamp,flow,dusk} from './world.js'
 import {map,along,north} from './catalog.js'
 // Plant only after the building shells and recreation areas have been located.
 let exclusion=[]
@@ -33,7 +33,48 @@ function blocked(x,z,margin){
  })
 }
 const bark=surface('bark'),leafData=[],bushData=[],limbs=[]
-const atlas=texture(1024,1024,(ctx,w,h)=>{
+// Two extra rows. Cells 16–19 hold magnolias, 20–21 crabapples,
+// 22 wisteria and 23 four-petalled Chinese violet cress.
+function paintFlowers(c){
+ function petal(x,y,a,w,h,base,edge){
+  c.save();c.translate(x,y);c.rotate(a)
+  const g=c.createLinearGradient(0,0,0,-h)
+  g.addColorStop(0,base);g.addColorStop(.76,edge);g.addColorStop(1,'#fffaf7')
+  c.fillStyle=g;c.beginPath();c.moveTo(0,0)
+  c.bezierCurveTo(-w,-h*.36,-w*.62,-h,0,-h)
+  c.bezierCurveTo(w*.8,-h,w*.66,-h*.24,0,0);c.fill();c.restore()
+ }
+ function rosette(x,y,r,n,base,edge){
+  for(let i=0;i<n;i++)petal(x,y,i*tau/n+x,r*.67,r,base,edge)
+  c.fillStyle='#ffd682';c.beginPath();c.arc(x,y,r*.16,0,tau);c.fill()
+ }
+ for(let k=0;k<8;k++){
+  c.save();c.translate(128+256*(k%4),k<4?1152:1408)
+  if(k<4){
+   const base=k<2?'#b58170':'#932456',edge=k<2?'#fff9e9':'#f3aedc'
+   for(let i of [-1,1,0,-2,2,-3,3,0])
+    petal(0,77,i*(k%2?.32:.21),i?62:48,193-Math.abs(i)*20-(i===0?38:0),base,edge)
+   for(let i of [-1,1])petal(0,91,i*.94,21,47,'#64522f','#a7a566')
+  }else if(k<6){
+   for(let i=0;i<22;i++){
+    const r=Math.sqrt(21-i)*19,x=r*cos(i*2.4),y=r*sin(i*2.4)
+    rosette(x,y,29,6,'#b62053',k===4?'#ffc4d0':'#ec658f')
+    rosette(x+1,y,19,5,'#cf3956','#ffdae3')
+   }
+  }else if(k===6){
+   for(let i=0;i<53;i++){
+    const t=i/53,r=1-t*.76
+    petal(28*r*sin(i*2.4),-108+204*t,pi+cos(i*2.4),28*r,42*r,'#623399',i%3?'#b89af9':'#ebd8ff')
+   }
+  }else for(let i=0;i<13;i++){
+   const x=89*sin(i*2.4),y=-87+i*9
+   c.strokeStyle='#638542';c.lineWidth=3;c.beginPath();c.moveTo(x*.62,111);c.lineTo(x,y);c.stroke()
+   rosette(x,y,22,4,'#66429f',i%2?'#a698ff':'#cebaff')
+  }
+  c.restore()
+ }
+}
+const atlas=texture(1024,1536,(ctx,w,h)=>{
  for(let j=0;j<16;j++){
   const u=j%4*256+128,v=(j>>2)*256+128
   let num=j<4?135:j<8?220:j<12?430:80
@@ -48,15 +89,19 @@ const atlas=texture(1024,1024,(ctx,w,h)=>{
    ctx.fill();ctx.restore()
   }
  }
+ paintFlowers(ctx)
 })
 const vs=`
 attribute vec3 center; attribute vec3 tint; attribute vec4 param;
-uniform float tm,win,born;uniform vec4 gust;uniform vec3 flow;uniform float dusk;
+uniform float tm,win,born,spring;uniform vec4 gust;uniform vec3 flow;uniform float dusk;
 varying vec2 tuv;varying vec3 hue;varying float dist; varying float mist;
 void main(){
  float x=param.y;float f=smoothstep(param.w,param.w+.32,born);
  vec3 c=center;
+ float id=floor(x*16.);
  float scale=f;
+ if(id>=24.)scale*=1.-spring;
+ else if(id>=16.)scale*=spring;
  c.y*=min(1.,.7+.3*f);
  float breeze=sin(tm*1.42+c.x*1.26+c.z*.35)+.5*sin(tm*2.3+c.y*2.);
  c.x+=breeze*min(.084,c.y*.013);
@@ -73,13 +118,18 @@ void main(){
  float a=param.z+.043*breeze+.36*response*length(flow.xz);
  mv.xy+=mat2(cos(a),-sin(a),sin(a),cos(a))*corner*param.x*scale;
  gl_Position=projectionMatrix*mv;
- float id=floor(x*16.);
- tuv=(vec2(mod(id,4.),floor(id/4.))+.5+corner*.985)*.25;
+ float tile=id>=24.?4.+mod(floor(abs(center.x*15.)),4.):id;
+ tuv=(vec2(mod(tile,4.),5.-floor(tile/4.))+.5+corner*.98)/vec2(4.,6.);
  float top=corner.x*sin(a)+corner.y*cos(a);
  float dusting=.078*sin(center.x*11.+center.z*9.)+.07*sin(center.y*3.);
  float cap=smoothstep(-.35,.27,top+dusting);
  vec3 cold=mix(tint*vec3(.43,.53,.62),vec3(.14,.187,.21),.65);
  hue=mix(tint,mix(cold,vec3(.94,1.02,1.14),.12+.88*cap),win);
+ if(id<8.||(id>=12.&&id<16.)){
+  float light=max(tint.r,tint.g);
+  vec3 fresh=mix(vec3(.13,.52,.095),vec3(.42,.84,.14),.5+.5*sin(center.y+center.x*.7));
+  hue=mix(hue,fresh*light,spring);
+ }
  hue*=mix(vec3(1.),vec3(.107,.145,.238),dusk);
  dist=-mv.z;mist=smoothstep(325.,481.,length((c.xz+vec2(30.,170.))*vec2(1.64,1.)))*smoothstep(28.,117.,cameraPosition.y);
 }`
@@ -89,7 +139,7 @@ varying vec2 tuv;varying vec3 hue;varying float dist; varying float mist;
 void main(){
  vec4 t=texture2D(atlas,tuv);
  float alpha=smoothstep(.137,.58,t.a)*smoothstep(.32,1.35,dist); if(alpha<.015)discard;
- vec3 c=hue*(.14+t.r*t.r*1.05);
+ vec3 c=hue*(.14+t.rgb*t.rgb*1.05);
  gl_FragColor=vec4(mix(c,fogC,1.-(1.-mist)*exp(-dens*dens*dist*dist)),alpha);
  #include <colorspace_fragment>
 }`
@@ -99,7 +149,7 @@ function cards(data,cast){
  const attr=new T.InstancedInterleavedBuffer(new Float32Array(data),10)
  for(let [name,size,i] of [['center',3,0],['tint',3,3],['param',4,6]])geo.setAttribute(name,new T.InterleavedBufferAttribute(attr,size,i))
  geo.instanceCount=n;data.length=0
- let uniforms={tm:time,win:winter,born:growth,gust:wind,flow,dusk,atlas:{value:atlas},fogC:{value:scene.fog.color},dens:fogDensity}
+ let uniforms={tm:time,spring,win:winter,born:growth,gust:wind,flow,dusk,atlas:{value:atlas},fogC:{value:scene.fog.color},dens:fogDensity}
  let m=new T.ShaderMaterial({uniforms,vertexShader:vs,fragmentShader:fs,alphaToCoverage:true,side:T.DoubleSide})
  const o=new T.Mesh(geo,m);o.frustumCulled=false;scene.add(o)
  if(cast){
@@ -238,8 +288,72 @@ export function bush(x,z,w,h,deep=w){
  }
  if(skip)bushData.length=start
 }
+// Reuse the two foliage batches and depth pass. Code 24 carries the
+// autumn canopy, which recedes as the flower cards open.
+function flowerCard(x,y,z,size,id,roll,light=1,cast=false){
+ const a=cast?leafData:bushData
+ a.push(x,y+height(x,z),z,light,light,light,size,(id+.5)/16,roll,.5)
+}
+export function raceme(x,y,z,len){
+ if(!structureOnly)flowerCard(x,y-len*.39,z,len,22,.11*sin(x*31+z*17))
+}
+export function springBeds(){
+ if(structureOnly)return
+ for(const [a,b] of [[-23,-44],[22,-48],[-20,-35],[15,-61],[-28,14],[28,15],[-27,42],[27,42],[-23,4],[23,4]]){
+  for(let i=0;i<110;i++){
+   const x=a+rand(-3,3),z=b+rand(-2,2)
+   if(!onPath(x,z,.35)&&!blocked(x,z,.38)&&!inPond(x,z))
+    flowerCard(x,.19,z,rand(.29,.56),23,rand(-.21,.21),rand(.63,1.1))
+  }
+ }
+}
+const wood=new Batch()
+export function blossom(x,z,H,type){
+ if(structureOnly)return
+ if(blocked(x,z,1.6)||onPath(x,z,1)||hitsTree(x,z)||inPond(x,z))throw Error('花树位置冲突 '+[x,z])
+ const apple=type===6,hero=H>=7,barkColor=apple?0x594034:0x56463c
+ trunk(x,z,H*.028)
+ // Sample a quadratic arc with a continuous taper and overlap the joints.
+ function arc(a,b,c,r,end,n){
+  let p=a
+  for(let i=1;i<=n;i++){
+   const t=i/n,u=1-t,q=a.clone().multiplyScalar(u*u).addScaledVector(b,2*t*u).addScaledVector(c,t*t)
+   wood.pole(p,q.clone().lerp(p,-.035),r+(end-r)*(i-1)/n,barkColor,r*u+end*t,n>4?8:5)
+   p=q
+  }
+ }
+ const root=new V(x,-.15,z),fork=new V(x+rand(-.24,.24),H*.26,z+rand(-.24,.24))
+ arc(root,new V(x-.34,H*.17,z+.19),fork,H*.028,H*.016,7)
+ const phase=rand(0,tau)
+ for(let i=0;i<(hero?10:7);i++){
+  const angle=phase+2.4*i,t=i/(hero?10:7)
+  const radial=(p,a,r,h)=>p.clone().add(new V(cos(a)*r*H,h*H,sin(a)*r*H))
+  const end=radial(fork,angle,(apple?.32:.25)*(1-.65*t),.19+t*.39)
+  arc(fork,radial(fork,angle+.5,.08,.23),end,H*.011,H*.004,6)
+  for(let j=0;j<(hero?6:4);j++){
+   const a=angle+rand(-1.56,1.56),mid=radial(end,a,.094,rand(.12,.24))
+   const tip=radial(end,a,apple?rand(.08,.17):rand(.09,.19),apple?rand(-.075,.095):rand(.07,.21))
+   arc(end,mid,tip,H*.0045,.011,4)
+   for(let k=1;k<=4;k++){
+    const t=k*.25,u=1-t,p=end.clone().multiplyScalar(u*u).addScaledVector(mid,2*t*u).addScaledVector(tip,t*t)
+    const q=radial(p,a+1.6*(k%2?1:-1),apple?rand(.015,.046):rand(.018,.062),apple?rand(-.042,.024):rand(.022,.072))
+    wood.pole(p,q,.024,barkColor,.009,4)
+    for(const v of [p,q]){
+     const id=(type-4)*2+16+(rand()<.5?0:1)
+     flowerCard(v.x,v.y+(apple?0:.10),v.z,apple?rand(.48,.82):rand(.28,.49),id,rand(-.46,.46),rand(.69,1.32),true)
+    }
+    if(k%2===0){
+     const color=pick(apple?[0x739444,0x578044,0x995043]:[0x69853d,0x899745,0x557334])
+     const c=new C(color).multiplyScalar(rand(.62,1.31))
+     leafData.push(p.x,p.y+height(p.x,p.z),p.z,c.r,c.g,c.b,H*rand(.13,.21),1.52,rand(-pi,pi),.48)
+    }
+   }
+  }
+ }
+}
 export function finishTrees(){
  if(structureOnly)return
+ limbs.push(drape(wood).mesh(bark))
  limbs.push(drape(bulk).mesh(surface('hedge')))
  cards(leafData,true);cards(bushData,false)
 }

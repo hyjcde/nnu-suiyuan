@@ -1,4 +1,4 @@
-import {auditSafety,checkEye} from './safety.js'
+import {auditSafety,checkEye,clearEye,safe} from './safety.js'
 import {cinema} from './cinema.js'
 import {captions} from './nearby.js'
 import {walking} from './walk.js'
@@ -9,7 +9,7 @@ import {sparrows} from "./birds.js"
 import {weather,optics} from "./air.js"
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {scene,structureOnly,litAt,glow,V,C,dusk,flow,pi,time,growth,groups,wind,smooth,winter} from './world.js'
+import {scene,structureOnly,litAt,glow,V,C,dusk,flow,pi,time,growth,groups,wind,smooth,winter,spring} from './world.js'
 import {growTrees,fogDensity} from './trees.js'
 import {buildGrounds,animateLake,lampGroup} from './grounds.js'
 const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})
@@ -40,7 +40,7 @@ if(verify)auditSafety()
 if(!structureOnly)weather();const draw=optics(renderer,camera),birds=sparrows()
 renderer.shadowMap.needsUpdate=true
 import {music} from './sound.js'
-const sound=music(winter),$=id=>document.getElementById(id)
+const sound=music(winter,spring),$=id=>document.getElementById(id)
 const caption=captions()
 const views=[
  ['大草坪',[14.45,2.45,61],[-1,6,-5]],
@@ -92,10 +92,18 @@ const views=[
  ['银杏树下',[14.45,2.3,60],[0,6.1,-5]],
  ['梧桐 · 灯火',[.86,15.49,174.11],[-.1,7.39,126.11],{night:1,winter:0,fov:50}],
  ['林荫 · 秋径',[.04,6.35,134.27],[.07,2.21,86.27],{night:0,winter:0,fov:51}],
- ['校训 · 初雪',[-.75,10.3,79.4],[-.3,3.53,31.4],{night:0,winter:1,fov:48}]
+ ['校训 · 初雪',[-.75,10.3,79.4],[-.3,3.53,31.4],{night:0,winter:1,fov:48}],
+ ['大草坪 · 随园春色',[1,3.2,45],[0,7,-6],{night:0,winter:0,spring:1,fov:46}],
+ ['华夏馆 · 垂丝海棠',[39,2.8,102],[33,5.1,86],{night:0,winter:0,spring:1,fov:45}],
+ ['图书馆 · 玉兰花影',[6,3,-245],[6,5.5,-261],{night:0,winter:0,spring:1,fov:46}]
 ]
-for(const [,eye,look] of views){
+for(const [,eye,look,light] of views){
  eye[1]+=height(eye[0],eye[2]);look[1]+=height(look[0],look[2])
+ if(light?.spring){
+  const p=new V(...eye)
+  clearEye(p);checkEye(p);p.toArray(eye)
+  if(verify&&!safe(p.x,p.z))throw Error('赏花机位被占用 '+eye)
+ }
 }
 let night=0
 let active=0,travel,season=0,bornAt=0,shadowStep=-1,last=0,started,previous
@@ -111,12 +119,15 @@ function move(i,sync=true){
  const lighting=views[i][3]
  if(lighting){
   if(night!==lighting.night)$('sunset').click()
-  if(season!==lighting.winter)change(lighting.winter)
+  const next=lighting.spring?2:lighting.winter
+  if(season!==next)change(next)
+  if(!started&&next===2)spring.value=1
  }
  $('current').textContent=views[i][0]
  Array.from($('list').querySelectorAll('button')).forEach((b,j)=>b.setAttribute('aria-current',j===i))
  let from=camera.position.clone(),to=new V(...views[i][1]),start=controls.target.clone(),end=new V(...views[i][2])
  if(i===15||i===35)to.sub(end).multiplyScalar(Math.max(.87,1.5/camera.aspect)).add(end)
+ if(i===50&&camera.aspect<1){to.z+=2.1;to.y+=.35}
  const d=from.distanceTo(to)
  controls.enableDamping=false;controls.update();controls.enableDamping=true
  travel={from,to,start,end,t:time.value,d,duration:Math.min(3.1,.95+d*.012)}
@@ -156,8 +167,10 @@ if(!document.documentElement.requestFullscreen&&!document.documentElement.webkit
 document.addEventListener('fullscreenchange',()=>{$('full').title=document.fullscreenElement?'退出全屏':'全屏'})
 function change(n){
  season=n
- $('fall').setAttribute('aria-pressed',!n);$('snow').setAttribute('aria-pressed',!!n);sound.chime(n?4:1)
+ for(const [i,id] of ['fall','snow','spring'].entries())$(id).setAttribute('aria-pressed',i===n)
+ sound.chime([1,4,6][n])
 }
+$('spring').onclick=()=>{movie.stop();change(2)}
 $('fall').onclick=()=>{movie.stop();change(0)};$('snow').onclick=()=>{movie.stop();change(1)}
 controls.addEventListener('start',()=>{travel=null})
 window.addEventListener('keydown',e=>{
@@ -166,7 +179,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Home')move(0)
  if(e.key.toLowerCase()==='m')$('music').click()
  if(e.key.toLowerCase()==='r')$('grow').click()
- if(e.key.toLowerCase()==='s'){movie.stop();change(1-season)}
+ if(e.key.toLowerCase()==='s'){movie.stop();change((season+1)%3)}
  if(e.key==='ArrowRight')move((active+1)%presets)
  if(e.key==='ArrowLeft')move((active+presets-1)%presets)
 })
@@ -195,6 +208,7 @@ for(const event of ['pointerdown','pointermove','keydown','wheel'])window.addEve
 },{passive:true})
 const movie=cinema(camera,controls,()=>{
  walk.leave();travel=null;menu(false)
+ if(season===2)change(0)
 },()=>season,(n,i)=>{
  if(n!==null)return change(n)
  active=i
@@ -226,6 +240,7 @@ const pilot=navigate(canvas,controls,camera,{
 })
 let lights=0,shadowMode=-1
 const autumn=new C(0xffe5b7),ice=new C(0xe0edff),gold=new C(0xe1d6bf),fog=new C(0xcadbe6),sky=new C(0xfff3db)
+const ivory=new C(0xfff4d9),haze=new C(0xede9d9),azure=new C(0xcbeeed)
 const targetMin=new V(-245,-4,-540),targetMax=new V(190,48,228)
 const twilight=new C(0x8198cd),nightFog=new C(0x746975)
 function frame(t){
@@ -247,7 +262,7 @@ function frame(t){
  if(walk.active||movie.active)pilot.sync()
  if(verify)checkEye(camera.position)
  const high=smooth((camera.position.y-26)/132)
- const fov=walk.active?(camera.aspect<1?78:64):((active===27||active===28?57:active===8?67:active===18?62:active===17||active===20?52:views[active]?.[3]?.fov??43)+Math.max(0,1.1-camera.aspect)*25)*(1-high)+high*54
+ const fov=walk.active?(camera.aspect<1?78:64):((active===27||active===28?57:active===8?67:active===18?62:active===17||active===20?52:views[active]?.[3]?.fov??43)+Math.max(0,1.1-camera.aspect)*25+(active===50&&camera.aspect<1?14:0))*(1-high)+high*54
  const near=walk.active?.095:Math.max(.28,camera.position.y*.014),far=Math.max(1100,camera.position.y*2+450)
  if(camera.fov!==fov||camera.near!==near||camera.far!==far){
   camera.fov=fov;camera.near=near;camera.far=far;camera.updateProjectionMatrix()
@@ -258,17 +273,18 @@ function frame(t){
   for(let {g:obj,delay} of groups)obj.scale.y=.001+.999*smooth((g-delay)/.43)
   growTrees(.001+.999*smooth((g-.08)/.48));previous=g
  }
- const gap=season-winter.value
- winter.value+=Math.sign(gap)*Math.min(Math.abs(gap),dt*.35*(movie.active?speed:1))
- const w=winter.value
+ const rate=dt*.35*(movie.active?speed:1)
+ winter.value+=T.MathUtils.clamp(Number(season===1)-winter.value,-rate,rate)
+ spring.value+=T.MathUtils.clamp(Number(season===2)-spring.value,-rate,rate)
+ const w=winter.value,s=smooth(spring.value)
  dusk.value+=Math.sign(night-dusk.value)*Math.min(Math.abs(night-dusk.value),dt*.56)
  lampGroup.visible=dusk.value>.005
  const evening=smooth(dusk.value)
- sun.color.copy(autumn).lerp(ice,w);sun.intensity=(3.65-w*1.92)*(1-.915*evening)
+ sun.color.copy(autumn).lerp(ice,w).lerp(ivory,s);sun.intensity=(3.65-w*1.92)*(1-.915*evening)
  hemi.intensity=(1.42+.35*w)*(1-.575*evening);hemi.color.set(0xdeeaff).lerp(twilight,evening)
- scene.background.copy(sky).lerp(ice,w)
- scene.fog.color.copy(gold).lerp(fog,w).lerp(nightFog,evening)
- scene.fog.density=fogDensity.value=(.0055+w*.0042)/(1+camera.position.y*.014+high*11)
+ scene.background.copy(sky).lerp(ice,w).lerp(azure,s)
+ scene.fog.color.copy(gold).lerp(fog,w).lerp(haze,s).lerp(nightFog,evening)
+ scene.fog.density=fogDensity.value=(.0055+w*.0042-s*.001)/(1+camera.position.y*.014+high*11)
  glow.value+=(lights-glow.value)*(1-Math.exp(-dt*3))
  const mode=camera.position.y>95?3:camera.position.z>110?1:camera.position.z< -21?2:0
  if(mode!==shadowMode||mode!==3&&Math.hypot(camera.position.x-sun.target.position.x,camera.position.z-sun.target.position.z)>87){
@@ -280,7 +296,10 @@ function frame(t){
   Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,far:span*3.6})
   sun.shadow.camera.updateProjectionMatrix()
  }
- const step=Math.floor(g*17)
+ const step=Math.floor(g*17)+20*Math.round(s*8)
+ if(shadowStep!==step){
+  sun.position.set(46-10*s,35+8*s,16+11*s).multiplyScalar(sun.shadow.camera.right/45).add(sun.target.position)
+ }
  if(shadowStep!==step){renderer.shadowMap.needsUpdate=true;shadowStep=step}
  
  caption(camera,now,movie.active||travel||!$('list').hidden||g<.92)

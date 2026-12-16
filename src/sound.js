@@ -12,7 +12,7 @@ const melody=[
  [78,0,81,0,78,76],[73,0,0,69,0,0],[71,0,74,78,0,76],[74,0,0,0,69,0],
  [67,0,71,0,69,67],[64,0,69,73,0,76],[74,0,0,69,0,66],[62,0,0,0,0,0]
 ]
-export function music(winter){
+export function music(winter,spring){
  let ctx,main,tail,timer,step=0,next=0,enabled=false
  function init(){
   ctx=new AudioContext()
@@ -47,7 +47,7 @@ export function music(winter){
  function queue(){
   if(next<ctx.currentTime)next=ctx.currentTime+.04
   while(next<ctx.currentTime+.46){
-   const i=step%6,j=Math.floor(step/6)%16,H=harmony[j],w=winter.value
+   const i=step%6,j=Math.floor(step/6)%16,H=harmony[j],w=winter.value,s=spring.value
    const voice=melody[j][i],t=next+.011*Math.sin(step*1.37),repeat=step%192>=96
    if(i===0){
     note(H[0],t,.094,5.8,true)
@@ -58,12 +58,13 @@ export function music(winter){
     if(i===4&&j%2===1)note(H[4]+12,t,.023,3.8)
    }
    if(voice){
-    note(voice,t+.045,(i?.083:.102)*(1-w*.19),4.6+w)
+    note(voice,t+.045,(i?.083:.102)*(1-w*.19),4.6+w-s*.94)
+    if(s>0&&i===2)note(voice+12,t+.12,.022*s,2.1)
     if(i===0&&j%2===0)note(voice+12,t+.082,.009+.025*w,3.8)
     if(repeat&&i===3)note(H[3]+12,t+.087,.026,3.1)
    }
    step++
-   next+=.428+.075*w+.009*Math.cos(step*.77)+(j===15?.039:0)
+   next+=.428+.075*w-.057*s+.009*Math.cos(step*.77)+(j===15?.039:0)
   }
  }
  let fadeTimer

@@ -2,7 +2,7 @@ import {height,drape} from './land.js'
 import * as T from 'three'
 import {map,north,along} from './catalog.js'
 import {scene,V,Batch,growGroup,rand,pick,pi,tau,sin,cos,surface,texture,time,winter} from './world.js'
-import {grove,bush,foliage} from './trees.js'
+import {grove,bush,foliage,raceme} from './trees.js'
 import {roof} from './architecture.js'
 import {letters,block} from './landmarks.js'
 const wall=surface('wall')
@@ -21,7 +21,8 @@ function garden(u,v,a,span){
    let xx=t+rand(-1,1),zz=rand(-2,2)
    const tx=x+xx*cos(a)+zz*sin(a),tz=z-xx*sin(a)+zz*cos(a)
    foliage(tx,rand(2.96,3.93),tz,rand(.56,1.37),pick([0x536624,0x394721,0x847a23]),rand(.39,1.12))
-   if(j%3===0)foliage(tx,rand(2.68,3.23),tz,.49,0xae4a23)
+   if(j%3===0)foliage(tx,rand(2.68,3.23),tz,.49,0x64833e)
+   raceme(tx,3.16,tz,.79+.32*sin(i*7+j*3))
   }
  }
  for(let s of [-1,1]){

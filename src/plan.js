@@ -29,11 +29,12 @@ export function streets(){
  canvas.colorSpace=T.SRGBColorSpace;canvas.anisotropy=8
  const mat=new T.MeshLambertMaterial({map:canvas})
  mat.onBeforeCompile=s=>{
-  s.uniforms.winter=winter;s.uniforms.noiseTex={value:noise}
-  s.fragmentShader='uniform float winter; uniform sampler2D noiseTex;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  s.uniforms.spring=spring;s.uniforms.winter=winter;s.uniforms.noiseTex={value:noise}
+  s.fragmentShader='uniform float winter,spring; uniform sampler2D noiseTex;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
   float n=texture2D(noiseTex,vMapUv*vec2(46.,26.)).r-.5;
   float m=texture2D(noiseTex,vMapUv*vec2(340.,194.)).r-.5;
   vec3 base=diffuseColor.rgb;
+  base*=mix(vec3(1.),vec3(.62,1.21,.92),spring*smoothstep(.01,.06,base.g-base.r));
   diffuseColor.rgb=mix(base*(1.+n*.95+m*.8),vec3(.83,.87,.91),winter*clamp(.58+4.*(base.g-base.r)+n,0.,1.));`)
   s.fragmentShader='varying vec3 xyz;\n'+s.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
   float mist=smoothstep(325.,481.,length((xyz.xz+vec2(30.,170.))*vec2(1.64,1.)))*smoothstep(28.,117.,cameraPosition.y);
@@ -107,10 +108,10 @@ export function streets(){
    if(green!==96)continue
    const [x,z]=map(u,v)
    if(z>189&&z<216&&Math.abs(x)<31)continue
-   grove(x,z,rand(10,22),pick([0,1,2,2,2,2,3]))
+   grove(x,z,rand(10,22),pick([2,1,2,2,2,2,3]))
    shade(u,v)
   }
   canvas.needsUpdate=true
  }
 }
-import {noise,winter} from './world.js'
+import {noise,winter,spring} from './world.js'

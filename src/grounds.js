@@ -13,7 +13,7 @@ import {place,roof} from './architecture.js'
 import {studio} from './catalog.js'
 import {map,blocks,streets,north} from './plan.js'
 import {block,letters,landmarks,solids} from './landmarks.js'
-import {preparePlanting,tree,frameBranch,grove,bush,foliage,finishTrees} from './trees.js'
+import {preparePlanting,blossom,springBeds,raceme,tree,frameBranch,grove,bush,foliage,finishTrees} from './trees.js'
 const ground=new Batch(),decor=new Batch(),hedge=new Batch(),far=new Batch()
 const lamps=[]
 const lawn=0x8c984a,paving=0xbaab95
@@ -403,6 +403,24 @@ function relics(){
   for(let k=0;k<13;k++)foliage(u+rand(-.67,.67),rand(2,6.5),z+.37,rand(.35,1.13),0x57702d)
  }
 }
+// Model planting positions (metres), height, species. Keep the central paths open.
+export const flowerSites=[
+ ['随园图书馆',-1.5,-255,7.2,4],['随园图书馆',-7,-259.8,7,4],
+ ['随园图书馆',14.5,-257.8,7.6,5],['随园图书馆',18.6,-257.5,7,5],
+ ['华夏图书馆',32,88,9.4,6],['华夏图书馆',21.5,87,7,4],['华夏图书馆',49,88,7,5],
+ ['100 号楼',-17,-1,7.6,4],['100 号楼',17,-1,7.6,6],
+ ['红廊',-28,-4,7,6],['红廊',26.5,-4,7,5],
+ ['200 号楼',-41.5,7,7,5],['200 号楼',-41,1,6.5,6],['200 号楼',-43.5,55,6.3,6],
+ ['200 号楼',-58,12.5,6,5],['200 号楼',-57.5,48,6.2,6],
+ ['300 号楼',38,7,6.3,4],['300 号楼',39,22,7.3,6],['300 号楼',39,43,6.4,6],
+ ['电教楼',73,-116,7.5,4],['电教楼',90.5,-117,6.7,4],
+ ['中大楼',-10,-169,6,6],['中大楼',19,-169,6.6,5],
+ ['北大楼',44,-116,6.2,6],['北大楼',60.5,-116,6,4],
+ ['南大楼',-52.5,-114,6.4,5],['南大楼',-28,-114,6,6],
+ ['西山宿舍',93,-303.5,6,6],['西山宿舍',114,-301,6,4],['西山宿舍',126,-304,6.4,5],
+ ['西山宿舍',16,-369,6,4],['西山宿舍',-6,-372,6.5,6],
+ ['德风园',-23,-44,6,6],['德风园',22,-48,6,4]
+]
 export function buildGrounds(){
  landmarks();buildPaths()
  const [sx,sz]=map(...studio)
@@ -433,7 +451,7 @@ export function buildGrounds(){
   for(let x of [26,33])grove(f*x,55,rand(12,17),2)
   for(let x of [25,8,15])bush(f*x,x<10?-2:1.7,1.54,1.52)
   for(let z=66;z<=185;z+=9){
-   tree(f*6.44,z,rand(14,18),pick([0,1,3,3,3]),1.17)
+   tree(f*6.44,z,rand(14,18),pick([3,1,3,3,3]),1.17)
    if(z%2===0&&!(f>0&&z===156))lamppost(f*5.38,z)
   }
   for(let z=88;z<184;z+=6){
@@ -446,7 +464,7 @@ export function buildGrounds(){
   for(let z=197;z<208;z+=3)road(f*2,z,.16,1.57,-.014,0xf6f5db)
  }
  for(let [x,z] of [[6.6,52.5],[-13,53.1],[23,51.6]]){
-  tree(x,z,17,0,1,2)
+  tree(x,z,17,x<0?2:0,1,2)
   for(let i=0;i<24;i++){const a=i*tau/24;decor.box(x+cos(a)*1.38,.067,z+sin(a)*1.38,.13,.18,.38,0xa09985,-a)}
   for(let i=0;i<62;i++){let a=rand(0,tau),r=rand(.46,1.28);foliage(x+r*cos(a),.17,z+r*sin(a),rand(.34,.63),0x515f23,rand(.32,.92))}
  }
@@ -461,8 +479,8 @@ export function buildGrounds(){
    lamppost(5+f*4.51,-173.4)
    for(let j=0;j<7;j++)bush(5+f*(6+j*2.74),-176,1.59,rand(1.17,1.9))
    for(let x of [14,23])tree(5+f*x,-168,16,2,.85)
-   for(let z=-169;z< -102;z+=8)grove(f*rand(36,39),z,rand(9,14),pick([0,2,2]))
-   for(let z=-198;z> -248&&f>0;z-=8)grove(f*rand(26,32),z,rand(10,17),pick([0,2,3]))
+   for(let z=-169;z< -102;z+=8)grove(f*rand(36,39),z,rand(9,14),pick([1,2,2]))
+   for(let z=-198;z> -248&&f>0;z-=8)grove(f*rand(26,32),z,rand(10,17),pick([1,2,3]))
    for(let x of [7,13,18]){
     bush(f*x,-1.8,rand(1.9,2.22),rand(3.14,4.86))
     bush(f*x,-21.92,rand(1.8,2.43),rand(3.3,4.77))
@@ -505,14 +523,14 @@ export function buildGrounds(){
   for(const f of [-1,1]){
    for(let z=-91;z>=-156;z-=9){
     const x=5+f*(9+rand(-1.2,1.2))
-    tree(x,z,rand(13,17),pick([0,2,3]),.88)
-    grove(5+f*rand(22,25),z,rand(11,18),pick([0,1,2,2,3]))
+    tree(x,z,rand(13,17),pick([1,2,3]),.88)
+    grove(5+f*rand(22,25),z,rand(11,18),pick([1,1,2,2,3]))
    }
-   for(let z=-320;z< -220;z+=9)grove(29+6*f,z,rand(10,16),pick([0,1,2,2,3]))
-   for(let j=0;j<13;j++)grove(-57-j*9,-197+f*1.14,rand(14,21),pick([0,1,2,3]))
+   for(let z=-320;z< -220;z+=9)grove(29+6*f,z,rand(10,16),pick([1,1,2,2,3]))
+   for(let j=0;j<13;j++)grove(-57-j*9,-197+f*1.14,rand(14,21),pick([1,1,2,3]))
    for(let j=0;j<7;j++)grove(f*rand(19,34),-78-j*1.42,rand(8,12),pick([2,2,1]))
   }
-  for(let k=0;k<8;k++)grove(-5,-218-k*6,rand(8,13),pick([0,1,2,3]))
+  for(let k=0;k<8;k++)grove(-5,-218-k*6,rand(8,13),pick([1,1,2,3]))
  })
  // Fill gaps on the aerial survey after the foreground trees have been generated.
  isolated(()=>{
@@ -520,23 +538,23 @@ export function buildGrounds(){
    for(let i=0;i<32;i++){
     let z=rand(-72,-28),x=s*rand(20.5,29)
     if(s>0&&(z>-45&&z< -32||x>26))continue
-    grove(x,z,rand(9,17),pick([0,2,2,2,3]))
+    grove(x,z,rand(9,17),pick([1,2,2,2,3]))
     bush(x,z,rand(.82,2.33),rand(.91,2.51))
    }
    for(let k=0;k<15;k++){
     const x=s*rand(6.8,21.4),z=rand(-71,-62)
-    grove(x,z,rand(8,17),pick([2,2,2,0,3]))
+    grove(x,z,rand(8,17),pick([2,2,2,1,3]))
    }
    for(let z=71;z<190;z+=4.8){
     for(let j=0;j<3;j++){
      let x=s*(19+rand(0,6)+j*6),a=z+rand(-1.9,1.9)
      if(Math.abs(a-120)<5||Math.abs(a-92)<4)continue
-     grove(x,a,rand(10,20),pick([2,2,2,2,0,3]))
+     grove(x,a,rand(10,20),pick([2,2,2,2,1,3]))
      if(j===0)bush(x,a,rand(.7,1.8),rand(.8,1.79))
     }
    }
    for(const [x,z] of [[39,-4],[40,10],[40,19],[40,48],[54,10],[72,6],[58,-22],[70,-27],[71,-54],[54,-62],[39,-57],[43,-35],[45,104],[42,130]]){
-    grove(x*s,z,rand(8,14),pick([0,2,2,3]))
+    grove(x*s,z,rand(8,14),pick([1,2,2,3]))
     bush(x*s,z,1.71,rand(1.25,2.38))
    }
    for(let i=0;i<9;i++){
@@ -544,7 +562,7 @@ export function buildGrounds(){
     bush(x+(i<4?1:-1)*rand(4.74,9),rand(-2.6,.4),rand(.68,1.43),rand(.86,1.44))
    }
   }
-  for(const [x,z,t] of [[-19,-37,2],[-19,-49,0],[-9,-63,2],[10,-61,0],[23,-33,0],[21,-48,2],[17,149,2],[16,161,2],[28,151,2],[21,174,0],[55,1,2],[71,1,0]]){
+  for(const [x,z,t] of [[-19,-37,2],[-19,-49,2],[-9,-63,2],[10,-61,1],[23,-33,2],[21,-48,2],[17,149,2],[16,161,2],[28,151,2],[21,174,3],[55,1,2],[71,1,1]]){
    tree(x,z,rand(10,16),t,.82)
   }
   for(let k=0;k<950;k++){
@@ -562,7 +580,7 @@ export function buildGrounds(){
   }
   for(let i=0;i<26;i++){
    const x=rand(-164,-136),z=rand(-161,-135)
-   grove(x,z,rand(8,14),pick([0,2,2,2,3]))
+   grove(x,z,rand(8,14),pick([1,2,2,2,3]))
   }
   for(let j=0;j<24;j++){
    const x=rand(-55,-36),z=rand(-184,-154)
@@ -578,7 +596,7 @@ export function buildGrounds(){
   for(let j=0;j<115;j++){
    const x=rand(82,138),z=rand(-198,-84)
    if(z< -157&&x<120||Math.abs(x-95)<3.5)continue
-   grove(x,z,rand(8,17),pick([0,2,2,2,3]))
+   grove(x,z,rand(8,17),pick([1,2,2,2,3]))
   }
  })
  isolated(()=>{
@@ -592,7 +610,7 @@ export function buildGrounds(){
     const z=rand(-170,-98),x=5+s*rand(7,24)
     bush(x,z,rand(.47,1.13),rand(.44,.94))
    }
-   for(let j=0;j<15;j++)grove(6.3+s*rand(28,37),rand(-179,-112),rand(9,18),pick([0,2,2,2,1]))
+   for(let j=0;j<15;j++)grove(6.3+s*rand(28,37),rand(-179,-112),rand(9,18),pick([1,2,2,2,1]))
   }
   for(const [x,z] of [[13,175],[9,171.5],[16,179],[15,185],[-15,-26],[10,-24],[19,-26]]){
    tree(x,z,rand(9,15),2,.76)
@@ -600,6 +618,26 @@ export function buildGrounds(){
   for(const [x,z] of [[-11,-28.5],[-7,-28.4],[8,-29],[14,-30],[16,-51]]){
    for(let j=0;j<8;j++)bush(x+rand(-1.2,1.2),z+rand(-.3,1.4),rand(.52,1),rand(.59,1.38))
   }
+ })
+ isolated(()=>{
+  for(const [,x,z,h,type] of flowerSites)blossom(x,z,h,type)
+  springBeds()
+  for(const side of [-1,1]){
+   for(let i=0;i<80;i++)
+    raceme(40+side*rand(2.38,3.8),rand(3.3,5.6),rand(-22.95,-20),rand(.62,1.39))
+   for(let i=0;i<42;i++){
+    const wx=40+side*rand(1.42,2.78),wy=rand(3.45,4.62),wz=rand(-22.48,-22.14)
+    raceme(wx,wy,wz,rand(.78,1.34))
+    if(i%3===0)foliage(wx,wy+.22,wz+.06,rand(.24,.44),pick([0x537532,0x678a3d]),rand(.65,1.08))
+   }
+  }
+  for(let i=0;i<48;i++){
+   const wx=40+rand(-2.85,2.85),wy=rand(4.58,4.96),wz=rand(-22.45,-22.2)
+   raceme(wx,wy,wz,Math.abs(wx-40)<1.35?rand(.44,.68):rand(.65,1.08))
+   if(i%2===0)foliage(wx,wy+.18,wz+.04,rand(.22,.4),pick([0x537532,0x678a3d]),rand(.65,1.05))
+  }
+  for(let i=0;i<36;i++)
+   raceme(40+rand(-.85,.85),rand(3.05,3.48),rand(-25.4,-33.8),rand(.55,.98))
  })
  finishTrees()
  evenings()
