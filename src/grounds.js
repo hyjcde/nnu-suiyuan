@@ -296,7 +296,11 @@ function lake(){
   }
   decor.face(up(p,.061),up(q,.061),up(q,.061,1.028),up(p,.061,1.028),0xb1a894)
   if(p.x< -12||p.z< -56&&p.x>7){
-   decor.blob(p.x,-.36,p.z,rand(.56,1.34),rand(.51,.86),rand(.61,.93),pick([0x716d61,0x83745c,0x938474]))
+   if(rand()<.28){
+    const s=rand(1.005,1.045)
+    decor.blob(p.x*s,rand(-.58,-.42),(p.z+45)*s-45,rand(.65,1.28),rand(.22,.44),rand(.52,.98),pick([0x6d6a60,0x7c7567,0x887f70,0x63645b]),true)
+    if(rand()<.45)decor.blob(p.x*1.03+rand(-.45,.45),rand(-.54,-.38),(p.z+45)*1.03-45+rand(-.45,.45),rand(.32,.66),rand(.18,.36),rand(.34,.62),pick([0x757063,0x867d6e,0x68675e]),true)
+   }
    if(i%4===0)bush(p.x*1.12,p.z+(p.z+44)*.12,rand(.83,1.79),rand(1.11,2.17))
   }
  }

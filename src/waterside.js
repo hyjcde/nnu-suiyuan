@@ -1,8 +1,27 @@
 import * as T from 'three'
-import {Batch,V,scene,rand,pick,tau,pi,time,surface,growGroup,structureOnly} from './world.js'
-import {waterLine as level} from './land.js'
+import {Batch,V,C,scene,rand,pick,tau,pi,time,surface,growGroup,structureOnly,summer,smooth} from './world.js'
+import {waterLine as level,pondClear} from './land.js'
+import {lotusBloom} from './trees.js'
 
 export const wakes=[new T.Vector2(),new T.Vector2()]
+function lotusPad(batch,x,y,z,r,cup,tilt,dir,notch,colCenter,colRim){
+ const segs=13,gap=.36,step=(tau-gap)/segs
+ const cIn=new C(colCenter),cOut=new C(colRim)
+ const base=batch.pos.length/3
+ const nx=Math.sin(dir)*tilt*.35,nz=Math.cos(dir)*tilt*.35
+ const nLen=Math.hypot(nx,1,nz)
+ batch.pos.push(x,y,z);batch.norm.push(nx/nLen,1/nLen,nz/nLen);batch.col.push(cIn.r,cIn.g,cIn.b)
+ for(let j=0;j<=segs;j++){
+  const a=notch+gap*.5+j*step
+  const wave=1+.045*Math.sin(j*1.9+dir)
+  const rx=r*wave*Math.sin(a),rz=r*wave*Math.cos(a)
+  const ry=cup+r*tilt*Math.cos(a-dir)+.008*Math.sin(j*2.4+notch)
+  batch.pos.push(x+rx,y+ry,z+rz)
+  batch.norm.push(nx/nLen,1/nLen,nz/nLen)
+  batch.col.push(cOut.r,cOut.g,cOut.b)
+ }
+ for(let j=1;j<=segs;j++)batch.idx.push(base,base+j,base+j+1)
+}
 export function waterside(){
  const stage=growGroup(2,-52,0,.18),p=new Batch()
  for(const s of [-1,1]){
@@ -41,19 +60,57 @@ export function waterside(){
  b.mesh(surface('wall'),raft)
  if(structureOnly)return
  const stems=new Batch()
- for(const [x,z,r] of [[-2.7,-50.8,1.46],[6.72,-47.8,.81],[11,-33,1.65],[-14,-42,1.31],[-11,-55,2],[14,-39,.9]]){
-  for(let i=0;i<56;i++){
-   const angle=rand(0,tau),R=rand(.1,r*1.47),a=x+R*Math.sin(angle),c=z+R*Math.cos(angle)
-   const l=R<r?rand(.28,1.42):rand(.02,.04)
-   const tip=new V(a,level+l,c)
-   if(l>.1)stems.pole(new V(x+(a-x)*.81,level-.23,z+(c-z)*.81),tip,.015,0x5d662f,.01,4)
-   const dir=rand(0,tau),radius=rand(.13,.39),tilt=rand(.1,.92)*Math.min(1,l*2)
-   const edge=j=>new V(a+radius*Math.sin(j*.64),tip.y+radius*(.14+tilt*Math.cos(j*.64+dir)),c+radius*Math.cos(j*.64))
-   const color=pick([0x627e38,0x517d45,0x869344,0x415f39])
-   for(let j=0;j<9;j++)stems.face(tip,edge(j),edge(j+1),tip,color)
+ const padPairs=[[0x396830,0x5b8e41],[0x427437,0x6a9d4a],[0x2f5a2d,0x4f7f3c],[0x4b7d39,0x78a84f]]
+ // Natural lotus colonies placed clear of the bridge, pavilion, shore, and duck channel.
+ const colonies=[
+  [9.4,-51.8,2.5,52,8],
+  [13.0,-47.8,1.8,30,5],
+  [3.6,-40.8,2.2,40,6],
+  [-4.6,-46.4,2.5,48,7],
+  [-5.8,-52.8,2.4,46,7],
+  [-12.2,-53.8,2.6,52,8],
+  [-13.4,-43.2,2.2,40,6],
+  [10.6,-34.2,2.3,42,7],
+  [14.2,-38.6,1.5,24,4]
+ ]
+ for(const [cx,cz,r,padCount,bloomCount] of colonies){
+  let placed=0
+  for(let tries=0;tries<padCount*4&&placed<padCount;tries++){
+   const angle=rand(0,tau),rad=Math.sqrt(rand())*r*1.16
+   const a=cx+rad*Math.sin(angle),c=cz+rad*Math.cos(angle)
+   const radius=rand(.20,.42)*(rad>r*.9?.82:1)
+   if(!pondClear(a,c,radius+.12))continue
+   const standing=rad<r*.70&&rand()<.26
+   const y=standing?rand(.18,.54):rand(.018,.044)
+   if(standing)stems.pole(new V(cx+(a-cx)*.84,-.18,cz+(c-cz)*.84),new V(a,y+.01,c),.012,0x4a6b31,.008,4)
+   const [cIn,cOut]=pick(padPairs)
+   lotusPad(stems,a,y,c,radius,standing?rand(.045,.082):rand(.012,.028),standing?rand(.06,.20):rand(.008,.042),rand(0,tau),rand(0,tau),cIn,cOut)
+   placed++
+  }
+  let blooms=0
+  for(let tries=0;tries<bloomCount*6&&blooms<bloomCount;tries++){
+   const angle=rand(0,tau),rad=Math.sqrt(rand())*r*.78
+   const fx=cx+rad*Math.sin(angle),fz=cz+rad*Math.cos(angle)
+   if(!pondClear(fx,fz,.48))continue
+   const kind=rand()<.32?2:rand()<.62?0:rand()<.84?1:3
+   const fh=kind===2?rand(.32,.62):rand(.38,.76)
+   stems.pole(new V(cx+(fx-cx)*.86,-.16,cz+(fz-cz)*.86),new V(fx,fh-.07,fz),.011,0x496d30,.007,4)
+   const size=kind===2?rand(.28,.38):rand(.40,.54)
+   lotusBloom(fx,level+fh,fz,size,kind,rand(-.14,.14),rand(1.04,1.18))
+   blooms++
   }
  }
- stems.mesh(surface('hedge'))
+ const lotusMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ lotusMat.onBeforeCompile=s=>{
+  s.uniforms.tm=time
+  s.vertexShader='uniform float tm;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  float lift=max(0.,position.y-.05);
+  float sw=sin(tm*1.42+position.x*1.26+position.z*.35)+.5*sin(tm*2.3+position.y*2.);
+  transformed.x+=sw*lift*.038;transformed.z+=sw*lift*.028;`)
+ }
+ const lotusMesh=stems.mesh(lotusMat)
+ lotusMesh.position.y=level
+ lotusMesh.visible=false
  const ducks=wakes.map(()=>{
   const duck=new Batch()
   const orb=(x,y,z,a,h,c,col)=>duck.geom(new T.SphereGeometry(1,14,9),new T.Matrix4().makeScale(a,h,c).setPosition(x,y,z),col)
@@ -68,6 +125,12 @@ export function waterside(){
   return duck.mesh(surface('wall'))
  })
  return t=>{
+  const u=smooth(summer.value)
+  lotusMesh.visible=u>.008
+  if(lotusMesh.visible){
+   lotusMesh.scale.y=Math.max(.02,u)
+   lotusMesh.position.y=level-.07*(1-u)
+  }
   raft.position.y=level+.019*Math.sin(t*1.4)
   raft.rotation.z=.013*Math.cos(t)
   ducks.forEach((o,i)=>{

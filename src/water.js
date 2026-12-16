@@ -2,7 +2,7 @@ import {wakes} from './waterside.js'
 import {waterLine} from './land.js'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {scene,time,winter,noise,dusk} from './world.js'
+import {scene,time,winter,summer,noise,dusk} from './world.js'
 const rings=Array.from({length:4},()=>new T.Vector4(0,0,-100,0))
 const dirs=rings.map(()=>new T.Vector2())
 let head=0
@@ -17,7 +17,7 @@ export function pond(pts){
  vertexShader:'varying vec3 wp;\n'+source.vertexShader.replace('vUv =','wp=(modelMatrix*vec4(position,1.)).xyz;vUv ='),
  fragmentShader:`
  uniform sampler2D tDiffuse,cloud;
- uniform float t,w;
+ uniform float t,w,s;
  uniform vec2 wakes[2]; uniform vec4 rings[4];uniform vec2 dirs[4];uniform float dusk;
  varying vec3 wp;varying vec4 vUv;
  void main(){
@@ -48,14 +48,16 @@ export function pond(pts){
  }
  vec2 uv=vUv.xy/vUv.w+vec2(n*.023,n*.076)+ripples*vec2(.023,.057);
  vec3 color=texture2D(tDiffuse,uv).rgb;
- vec3 base=mix(vec3(.021,.084,.056),vec3(.14,.24,.31),w);
+ vec3 base=mix(mix(vec3(.021,.084,.056),vec3(.032,.145,.118),s),vec3(.14,.24,.31),w);
  float facing=abs(normalize(cameraPosition-wp).y);
- color=mix(base,color*vec3(.78,.84,.92),.66-.5*facing);
- color+=.16*max(0.,ring)+smoothstep(.21,.43,n)*.29;
+ vec3 reflTint=mix(vec3(.78,.84,.92),vec3(.86,.95,.96),s);
+ float reflMix=clamp((.66+.07*s)-(.5-.05*s)*facing,0.,1.);
+ color=mix(base,color*reflTint,reflMix);
+ color+=.16*max(0.,ring)+smoothstep(.21,.43,n)*(.29+.08*s*(1.-dusk));
  gl_FragColor=vec4(color*(1.-dusk*.34),1.);
  }`}
  const o=new Reflector(new T.ShapeGeometry(new T.Shape(pts.map(p=>new T.Vector2(p.x,-p.z-44)))),{shader,textureWidth:1024,textureHeight:640,multisample:0})
- Object.assign(o.material.uniforms,{t:time,w:winter,wakes:{value:wakes},rings:{value:rings},dirs:{value:dirs},dusk,cloud:{value:noise}})
+ Object.assign(o.material.uniforms,{t:time,w:winter,s:summer,wakes:{value:wakes},rings:{value:rings},dirs:{value:dirs},dusk,cloud:{value:noise}})
  o.name="pond";o.position.set(0,waterLine,-44);o.rotation.x=-Math.PI/2
  const update=o.onBeforeRender,eye=new T.Vector3(),rotation=new T.Quaternion()
  let particles

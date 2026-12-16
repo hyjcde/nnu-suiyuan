@@ -40,6 +40,26 @@ export function onBridge(x,z){
   return Math.hypot(x-u-dx*t,z-v-dz*t)<1.06
  })
 }
+function segDist(x,z,a,b,c,d){
+ const dx=c-a,dz=d-b,t=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)))
+ return Math.hypot(x-a-dx*t,z-b-dz*t)
+}
+export function pondClear(x,z,margin=0){
+ if(!inPond(x,z)||onBridge(x,z))return false
+ if(Math.abs(x-2)<3.45+margin&&Math.abs(z+52)<2.75+margin)return false
+ if(Math.abs(x-2)<1.95+margin&&z< -54+margin&&z> -60-margin)return false
+ if(Math.hypot(x-19,z+42)<2.2+margin||Math.hypot(x-18.6,z+52.7)<2.05+margin)return false
+ if(Math.hypot(x+9,z+31)<2.25+margin)return false
+ for(let i=1;i<bridge.length;i++){
+  const [u,v]=bridge[i-1],[a,b]=bridge[i]
+  if(segDist(x,z,u,v,a,b)<1.25+margin)return false
+ }
+ for(let i=0,j=pondEdge.length-1;i<pondEdge.length;j=i++){
+  const [u,v]=pondEdge[j],[a,b]=pondEdge[i]
+  if(segDist(x,z,u,v,a,b)<.55+margin)return false
+ }
+ return true
+}
 const centralFlights=flights.slice(0,3)
 function base(x,z){
  const west=-z

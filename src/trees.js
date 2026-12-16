@@ -33,8 +33,8 @@ function blocked(x,z,margin){
  })
 }
 const bark=surface('bark'),leafData=[],bushData=[],limbs=[]
-// Two extra rows. Cells 16–19 hold magnolias, 20–21 crabapples,
-// 22 wisteria and 23 four-petalled Chinese violet cress.
+// Three extra rows. Cells 16–19 hold magnolias, 20–21 crabapples,
+// 22 wisteria, 23 Chinese violet cress, and 24–27 summer lotus blooms & buds.
 function paintFlowers(c){
  function petal(x,y,a,w,h,base,edge){
   c.save();c.translate(x,y);c.rotate(a)
@@ -43,6 +43,16 @@ function paintFlowers(c){
   c.fillStyle=g;c.beginPath();c.moveTo(0,0)
   c.bezierCurveTo(-w,-h*.36,-w*.62,-h,0,-h)
   c.bezierCurveTo(w*.8,-h,w*.66,-h*.24,0,0);c.fill();c.restore()
+ }
+ function lotusPetal(x,y,a,w,h,base,mid,tip){
+  c.save();c.translate(x,y);c.rotate(a)
+  const g=c.createLinearGradient(0,0,0,-h)
+  g.addColorStop(0,base);g.addColorStop(.52,mid);g.addColorStop(1,tip)
+  c.fillStyle=g;c.beginPath();c.moveTo(0,0)
+  c.bezierCurveTo(-w*.92,-h*.28,-w*.68,-h*.76,0,-h)
+  c.bezierCurveTo(w*.68,-h*.76,w*.92,-h*.28,0,0);c.fill()
+  c.strokeStyle='rgba(255,255,255,.32)';c.lineWidth=2.5;c.beginPath();c.moveTo(0,-h*.14);c.lineTo(0,-h*.86);c.stroke()
+  c.restore()
  }
  function rosette(x,y,r,n,base,edge){
   for(let i=0;i<n;i++)petal(x,y,i*tau/n+x,r*.67,r,base,edge)
@@ -73,8 +83,39 @@ function paintFlowers(c){
   }
   c.restore()
  }
+ // Row 6 (tiles 24–27): full pink-white lotus, cupped lotus, pointed rose bud, ivory-blush lotus.
+ for(let k=0;k<4;k++){
+  c.save();c.translate(128+256*k,1664)
+  if(k===0||k===3){
+   const blush=k===3
+   for(const [a,w,h] of [[-1.18,44,126],[1.18,44,126],[-.68,52,156],[.68,52,156],[0,50,164]])
+    lotusPetal(0,68,a,w,h,blush?'#f7faee':'#fff4f7',blush?'#ffffff':'#ffd3e2',blush?'#f69eb9':'#e65285')
+   c.fillStyle='#f4c236';c.beginPath();c.ellipse(0,26,34,22,0,0,tau);c.fill()
+   c.fillStyle='#ffe87a';c.beginPath();c.ellipse(0,20,25,13,0,0,tau);c.fill()
+   c.fillStyle='#c98212'
+   for(let i=-4;i<=4;i++){c.beginPath();c.arc(i*6.5,22+Math.abs(i)*1.4,3.1,0,tau);c.fill()}
+   for(const [a,w,h] of [[-.82,42,92],[.82,42,92],[-.34,44,102],[.34,44,102]])
+    lotusPetal(0,74,a,w,h,'#ffffff',blush?'#fff8fa':'#ffe3ec',blush?'#f5a9c2':'#ee6c98')
+   lotusPetal(0,80,0,34,76,'#ffffff','#fff4f8',blush?'#f7b8cc':'#f17ea4')
+   for(const s of [-1,1])lotusPetal(0,82,s*.95,18,34,'#4d6b31','#6b8f42','#88aa54')
+  }else if(k===1){
+   for(const [a,w,h] of [[-.72,44,148],[.72,44,148],[-.34,48,172],[.34,48,172],[0,46,178]])
+    lotusPetal(0,78,a,w,h,'#fff5f8','#ffc8da','#df477b')
+   c.fillStyle='#ffd95c';c.beginPath();c.ellipse(0,34,19,12,0,0,tau);c.fill()
+   for(const [a,w,h] of [[-.44,40,124],[.44,40,124],[0,44,132]])
+    lotusPetal(0,82,a,w,h,'#ffffff','#ffe1eb','#ec6290')
+   for(const s of [-1,1])lotusPetal(0,88,s*.75,18,38,'#49672e','#6b8d42','#88ab54')
+  }else{
+   c.strokeStyle='#4e7032';c.lineWidth=10;c.beginPath();c.moveTo(0,118);c.lineTo(0,78);c.stroke()
+   for(const [a,w,h] of [[-.22,34,148],[.22,34,148],[0,42,170]])
+    lotusPetal(0,86,a,w,h,'#f5f6e6','#ffacc6','#d6346a')
+   lotusPetal(0,88,0,26,154,'#fff8fa','#ffbfd3','#e2487c')
+   for(const s of [-1,1])lotusPetal(0,92,s*.48,16,44,'#49682e','#698c40','#88aa55')
+  }
+  c.restore()
+ }
 }
-const atlas=texture(1024,1536,(ctx,w,h)=>{
+const atlas=texture(1024,1792,(ctx,w,h)=>{
  for(let j=0;j<16;j++){
   const u=j%4*256+128,v=(j>>2)*256+128
   let num=j<4?135:j<8?220:j<12?430:80
@@ -100,13 +141,15 @@ void main(){
  vec3 c=center;
  float id=floor(x*16.);
  float scale=f;
- if(id>=24.)scale*=(1.-spring)*(1.+.16*summer);
+ bool isLotus=id>=24.&&id<28.;
+ if(id>=28.)scale*=(1.-spring)*(1.+.16*summer);
+ else if(isLotus){float sf=smoothstep(.04,.96,summer);scale*=sf;c.y=mix(-.76,c.y,smoothstep(0.,.85,summer));}
  else if(id>=16.)scale*=spring;
  else scale*=1.+.16*summer;
- c.y*=min(1.,.7+.3*f);
+ if(!isLotus)c.y*=min(1.,.7+.3*f);
  float breeze=sin(tm*1.42+c.x*1.26+c.z*.35)+.5*sin(tm*2.3+c.y*2.);
- c.x+=breeze*min(.084,c.y*.013);
- c.y+=breeze*.023;
+ if(isLotus){c.x+=breeze*.022;c.z+=breeze*.016;}
+ else{c.x+=breeze*min(.084,c.y*.013);c.y+=breeze*.023;}
  vec2 delta=c.xz-gust.xy;
  float distance3D=length(vec3(delta,(c.y-flow.y)*.69));
  float age=max(tm-gust.w-distance3D*.066-param.x*.027,0.);
@@ -116,16 +159,16 @@ void main(){
  c.y-=response*length(flow.xz)*.34;
  vec4 mv=modelViewMatrix*vec4(c,1.);
  vec2 corner=position.xy;
- float a=param.z+.043*breeze+.36*response*length(flow.xz);
+ float a=param.z+(isLotus?.022:.043)*breeze+.36*response*length(flow.xz);
  mv.xy+=mat2(cos(a),-sin(a),sin(a),cos(a))*corner*param.x*scale;
  gl_Position=projectionMatrix*mv;
- float tile=id>=24.?4.+mod(floor(abs(center.x*15.)),4.):id;
- tuv=(vec2(mod(tile,4.),5.-floor(tile/4.))+.5+corner*.98)/vec2(4.,6.);
+ float tile=id>=28.?4.+mod(floor(abs(center.x*15.)),4.):id;
+ tuv=(vec2(mod(tile,4.),6.-floor(tile/4.))+.5+corner*.98)/vec2(4.,7.);
  float top=corner.x*sin(a)+corner.y*cos(a);
  float dusting=.078*sin(center.x*11.+center.z*9.)+.07*sin(center.y*3.);
  float cap=smoothstep(-.35,.27,top+dusting);
  vec3 cold=mix(tint*vec3(.43,.53,.62),vec3(.14,.187,.21),.65);
- hue=mix(tint,mix(cold,vec3(.94,1.02,1.14),.12+.88*cap),win);
+ hue=isLotus?tint:mix(tint,mix(cold,vec3(.94,1.02,1.14),.12+.88*cap),win);
  float canopyGrad=.5+.5*sin(center.y*.85+center.x*.6+center.z*.4);
  if(id<8.||(id>=12.&&id<16.)){
   float light=max(tint.r,tint.g);
@@ -135,7 +178,7 @@ void main(){
   hue=mix(hue,lush*light,summer);
  }else if(id<12.){
   hue=mix(hue,tint*vec3(.80,1.08,.84)+vec3(.006,.022,.01)*canopyGrad,summer);
- }else if(id>=24.){
+ }else if(id>=28.){
   hue=mix(hue,tint*vec3(.82,1.08,.82),summer);
  }
  hue*=mix(vec3(1.),vec3(.107,.145,.238),dusk);
@@ -302,6 +345,9 @@ function flowerCard(x,y,z,size,id,roll,light=1,cast=false){
  const a=cast?leafData:bushData
  a.push(x,y+height(x,z),z,light,light,light,size,(id+.5)/16,roll,.5)
 }
+export function lotusBloom(x,y,z,size,kind=0,roll=0,light=1.1){
+ if(!structureOnly)bushData.push(x,y,z,light,light,light,size,(24+kind+.5)/16,roll,.5)
+}
 export function raceme(x,y,z,len){
  if(!structureOnly)flowerCard(x,y-len*.39,z,len,22,.11*sin(x*31+z*17))
 }
@@ -353,7 +399,7 @@ export function blossom(x,z,H,type){
     if(k%2===0){
      const color=pick(apple?[0x739444,0x578044,0x995043]:[0x69853d,0x899745,0x557334])
      const c=new C(color).multiplyScalar(rand(.62,1.31))
-     leafData.push(p.x,p.y+height(p.x,p.z),p.z,c.r,c.g,c.b,H*rand(.13,.21),1.52,rand(-pi,pi),.48)
+     leafData.push(p.x,p.y+height(p.x,p.z),p.z,c.r,c.g,c.b,H*rand(.13,.21),1.78,rand(-pi,pi),.48)
     }
    }
   }
