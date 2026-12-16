@@ -128,7 +128,7 @@ function move(i,sync=true){
  Array.from($('list').querySelectorAll('button')).forEach((b,j)=>b.setAttribute('aria-current',j===i))
  let from=camera.position.clone(),to=new V(...views[i][1]),start=controls.target.clone(),end=new V(...views[i][2])
  if(i===15||i===35)to.sub(end).multiplyScalar(Math.max(.87,1.5/camera.aspect)).add(end)
- if(i===50&&camera.aspect<1){to.z+=2.1;to.y+=.35}
+ if(i===50&&camera.aspect<1){to.y+=.6;end.y-=1.5}
  const d=from.distanceTo(to)
  controls.enableDamping=false;controls.update();controls.enableDamping=true
  travel={from,to,start,end,t:time.value,d,duration:Math.min(3.1,.95+d*.012)}
@@ -265,7 +265,7 @@ function frame(t){
  if(walk.active||movie.active)pilot.sync()
  if(verify)checkEye(camera.position)
  const high=smooth((camera.position.y-26)/132)
- const fov=walk.active?(camera.aspect<1?78:64):((active===27||active===28?57:active===8?67:active===18?62:active===17||active===20?52:views[active]?.[3]?.fov??43)+Math.max(0,1.1-camera.aspect)*25+(active===50&&camera.aspect<1?14:0))*(1-high)+high*54
+ const fov=walk.active?(camera.aspect<1?78:64):((active===27||active===28?57:active===8?67:active===18?62:active===17||active===20?52:views[active]?.[3]?.fov??43)+Math.max(0,1.1-camera.aspect)*25+(active===50&&camera.aspect<1?3:0))*(1-high)+high*54
  const near=walk.active?.095:Math.max(.28,camera.position.y*.014),far=Math.max(1100,camera.position.y*2+450)
  if(camera.fov!==fov||camera.near!==near||camera.far!==far){
   camera.fov=fov;camera.near=near;camera.far=far;camera.updateProjectionMatrix()
