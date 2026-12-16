@@ -126,8 +126,42 @@ function paintFlowers(c){
   }
   c.restore()
  }
+ // Row 7 (tiles 28–31): summer pomegranate clusters & crape myrtle panicles.
+ for(let k=0;k<4;k++){
+  c.save();c.translate(128+256*k,1920)
+  if(k<2){
+   for(let i=0;i<5;i++){
+    const a=i*tau/5+k*.6,rx=cos(a)*46,ry=sin(a)*36
+    lotusPetal(rx,ry,a+pi*.5,18,44,'#25441d','#3a622a','#537d3a',.1)
+   }
+   const pts=k===0?[[-34,-18,1],[32,-12,.92],[0,18,1.06],[-22,38,.86],[26,34,.84],[2,-44,.9]]:[[-28,12,1.02],[34,-24,.92],[-10,-36,.96],[24,28,.9],[-42,-22,.82]]
+   for(const [bx,by,sc] of pts){
+    c.save();c.translate(bx,by);c.scale(sc,sc)
+    c.shadowColor='rgba(120,24,18,.28)';c.shadowBlur=6
+    for(let i=0;i<6;i++){
+     const a=i*tau/6+bx*.04
+     lotusPetal(0,0,a,22,42,'#9e1410','#dc341b',i%2?'#f45b28':'#ff7d3c',.18)
+    }
+    c.shadowBlur=0
+    const cg=c.createRadialGradient(0,0,2,0,0,14)
+    cg.addColorStop(0,'#ffe16b');cg.addColorStop(.7,'#e89a1c');cg.addColorStop(1,'rgba(232,154,28,0)')
+    c.fillStyle=cg;c.beginPath();c.arc(0,0,14,0,tau);c.fill()
+    c.restore()
+   }
+  }else{
+   const deep=k===2?'#922059':'#a9336d',mid=k===2?'#d55695':'#e476b0',tip=k===2?'#f8bedd':'#ffd7ec'
+   c.shadowColor='rgba(128,32,82,.22)';c.shadowBlur=5
+   for(let i=0;i<24;i++){
+    const t=i/24,spread=(1-t*.55)*68,x=sin(i*2.39)*spread,y=-78+t*156+cos(i*1.9)*12,r=22+9*(1-t*.35)
+    for(let j=0;j<5;j++)petal(x,y,j*tau/5+i,r*.58,r,deep,j%2?mid:tip)
+    c.fillStyle='#ffe48a';c.beginPath();c.arc(x,y,r*.14,0,tau);c.fill()
+   }
+   c.shadowBlur=0
+  }
+  c.restore()
+ }
 }
-const atlas=texture(1024,1792,(ctx,w,h)=>{
+const atlas=texture(1024,2048,(ctx,w,h)=>{
  for(let j=0;j<16;j++){
   const u=j%4*256+128,v=(j>>2)*256+128
   let num=j<4?135:j<8?220:j<12?430:80
@@ -154,7 +188,10 @@ void main(){
  float id=floor(x*16.);
  float scale=f;
  bool isLotus=id>=24.&&id<28.;
- if(id>=28.)scale*=(1.-spring)*(1.+.16*summer);
+ bool isSummerBloom=id>=28.&&id<32.;
+ if(id>=33.)scale*=1.+.14*summer;
+ else if(id>=32.)scale*=(1.-spring)*(1.+.16*summer);
+ else if(isSummerBloom)scale*=smoothstep(.04,.96,summer);
  else if(isLotus){float u=smoothstep(0.,1.,summer);float fh=c.y+.76;c.y=-.76-.035*(1.-u)+fh*u;scale*=smoothstep(.04,.92,u)*step(.008,u);}
  else if(id>=16.)scale*=spring;
  else scale*=1.+.16*summer;
@@ -175,13 +212,13 @@ void main(){
  float a=param.z+(isLotus?.022:.043)*breeze+.36*response*length(flow.xz);
  mv.xy+=mat2(cos(a),-sin(a),sin(a),cos(a))*corner*param.x*scale;
  gl_Position=projectionMatrix*mv;
- float tile=id>=28.?4.+mod(floor(abs(center.x*15.)),4.):id;
- tuv=(vec2(mod(tile,4.),6.-floor(tile/4.))+.5+corner*.98)/vec2(4.,7.);
+ float tile=id>=32.?4.+mod(floor(abs(center.x*15.)),4.):id;
+ tuv=(vec2(mod(tile,4.),7.-floor(tile/4.))+.5+corner*.98)/vec2(4.,8.);
  float top=corner.x*sin(a)+corner.y*cos(a);
  float dusting=.078*sin(center.x*11.+center.z*9.)+.07*sin(center.y*3.);
  float cap=smoothstep(-.35,.27,top+dusting);
  vec3 cold=mix(tint*vec3(.43,.53,.62),vec3(.14,.187,.21),.65);
- hue=isLotus?tint:mix(tint,mix(cold,vec3(.94,1.02,1.14),.12+.88*cap),win);
+ hue=(isLotus||isSummerBloom)?tint:mix(tint,mix(cold,vec3(.94,1.02,1.14),.12+.88*cap),win);
  float canopyGrad=.5+.5*sin(center.y*.85+center.x*.6+center.z*.4);
  if(id<8.||(id>=12.&&id<16.)){
   float light=max(tint.r,tint.g);
@@ -191,7 +228,8 @@ void main(){
   hue=mix(hue,lush*light,summer);
  }else if(id<12.){
   hue=mix(hue,tint*vec3(.80,1.08,.84)+vec3(.006,.022,.01)*canopyGrad,summer);
- }else if(id>=28.){
+ }else if(id>=32.){
+  if(id>=33.)hue=mix(hue,tint*vec3(.92,1.12,.86),spring);
   hue=mix(hue,tint*vec3(.82,1.08,.82),summer);
  }
  hue*=mix(vec3(1.),vec3(.107,.145,.238),dusk);
@@ -378,7 +416,8 @@ const wood=new Batch()
 export function blossom(x,z,H,type){
  if(structureOnly)return
  if(blocked(x,z,1.6)||onPath(x,z,1)||hitsTree(x,z)||inPond(x,z))throw Error('花树位置冲突 '+[x,z])
- const apple=type===6,hero=H>=7,barkColor=apple?0x594034:0x56463c
+ const summerTree=type>=7,apple=type===6,hero=H>=7
+ const barkColor=type===8?0x7a6b5e:type===7?0x5c4f44:apple?0x594034:0x56463c
  trunk(x,z,H*.028)
  // Sample a quadratic arc with a continuous taper and overlap the joints.
  function arc(a,b,c,r,end,n){
@@ -389,30 +428,40 @@ export function blossom(x,z,H,type){
    p=q
   }
  }
- const root=new V(x,-.15,z),fork=new V(x+rand(-.24,.24),H*.26,z+rand(-.24,.24))
- arc(root,new V(x-.34,H*.17,z+.19),fork,H*.028,H*.016,7)
- const phase=rand(0,tau)
- for(let i=0;i<(hero?10:7);i++){
-  const angle=phase+2.4*i,t=i/(hero?10:7)
+ const root=new V(x,-.15,z),fork=new V(x+rand(-.22,.22),H*(summerTree?.22:.26),z+rand(-.22,.22))
+ arc(root,new V(x-.28,H*.15,z+.16),fork,H*.028,H*.016,7)
+ const phase=rand(0,tau),branches=summerTree?6:hero?10:7,subCount=summerTree?4:hero?6:4
+ for(let i=0;i<branches;i++){
+  const angle=phase+2.4*i,t=i/branches
   const radial=(p,a,r,h)=>p.clone().add(new V(cos(a)*r*H,h*H,sin(a)*r*H))
-  const end=radial(fork,angle,(apple?.32:.25)*(1-.65*t),.19+t*.39)
-  arc(fork,radial(fork,angle+.5,.08,.23),end,H*.011,H*.004,6)
-  for(let j=0;j<(hero?6:4);j++){
-   const a=angle+rand(-1.56,1.56),mid=radial(end,a,.094,rand(.12,.24))
-   const tip=radial(end,a,apple?rand(.08,.17):rand(.09,.19),apple?rand(-.075,.095):rand(.07,.21))
+  const end=radial(fork,angle,(apple?.32:summerTree?.26:.25)*(1-.62*t),.18+t*.38)
+  arc(fork,radial(fork,angle+.5,.08,.22),end,H*.011,H*.004,6)
+  for(let j=0;j<subCount;j++){
+   const a=angle+rand(-1.56,1.56),mid=radial(end,a,.094,rand(.11,.22))
+   const tip=radial(end,a,apple?rand(.08,.17):rand(.08,.18),apple?rand(-.075,.095):rand(.06,.19))
    arc(end,mid,tip,H*.0045,.011,4)
-   for(let k=1;k<=4;k++){
-    const t=k*.25,u=1-t,p=end.clone().multiplyScalar(u*u).addScaledVector(mid,2*t*u).addScaledVector(tip,t*t)
-    const q=radial(p,a+1.6*(k%2?1:-1),apple?rand(.015,.046):rand(.018,.062),apple?rand(-.042,.024):rand(.022,.072))
-    wood.pole(p,q,.024,barkColor,.009,4)
-    for(const v of [p,q]){
-     const id=(type-4)*2+16+(rand()<.5?0:1)
-     flowerCard(v.x,v.y+(apple?0:.10),v.z,apple?rand(.48,.82):rand(.28,.49),id,rand(-.46,.46),rand(.69,1.32),true)
-    }
-    if(k%2===0){
-     const color=pick(apple?[0x739444,0x578044,0x995043]:[0x69853d,0x899745,0x557334])
-     const c=new C(color).multiplyScalar(rand(.62,1.31))
-     leafData.push(p.x,p.y+height(p.x,p.z),p.z,c.r,c.g,c.b,H*rand(.13,.21),1.78,rand(-pi,pi),.48)
+   for(let k=1;k<=(summerTree?3:4);k++){
+    const t=k*(summerTree?.33:.25),u=1-t,p=end.clone().multiplyScalar(u*u).addScaledVector(mid,2*t*u).addScaledVector(tip,t*t)
+    const q=radial(p,a+1.6*(k%2?1:-1),apple?rand(.015,.046):rand(.018,.058),apple?rand(-.042,.024):rand(.022,.068))
+    wood.pole(p,q,.022,barkColor,.009,4)
+    if(summerTree){
+     const id=(type===7?28:30)+(rand()<.5?0:1)
+     const sz=type===7?rand(.34,.50):rand(.42,.62)
+     flowerCard(q.x,q.y+.06,q.z,sz,id,rand(-.36,.36),rand(.82,1.02),true)
+     if(k===3)flowerCard(p.x,p.y+.08,p.z,sz*.88,id,rand(-.32,.32),rand(.80,.98),true)
+     const color=pick(type===7?[0x3b6028,0x4b7433,0x315222]:[0x466b30,0x587f3a,0x3a5d28])
+     const c=new C(color).multiplyScalar(rand(.68,1.18))
+     leafData.push(p.x,p.y+height(p.x,p.z),p.z,c.r,c.g,c.b,H*rand(.15,.23),2.09,rand(-pi,pi),.48)
+    }else{
+     for(const v of [p,q]){
+      const id=(type-4)*2+16+(rand()<.5?0:1)
+      flowerCard(v.x,v.y+(apple?0:.10),v.z,apple?rand(.48,.82):rand(.28,.49),id,rand(-.46,.46),rand(.69,1.32),true)
+     }
+     if(k%2===0){
+      const color=pick(apple?[0x739444,0x578044,0x995043]:[0x69853d,0x899745,0x557334])
+      const c=new C(color).multiplyScalar(rand(.62,1.31))
+      leafData.push(p.x,p.y+height(p.x,p.z),p.z,c.r,c.g,c.b,H*rand(.13,.21),2.03,rand(-pi,pi),.48)
+     }
     }
    }
   }
