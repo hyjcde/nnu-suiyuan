@@ -1,6 +1,6 @@
-import {height} from './land.js'
+import {height,inPond,waterLine} from './land.js'
 import * as T from 'three'
-import {scene,C,V,time,winter,spring,summer,wind,pi,tau,sin,cos,rand,pick,texture,growth,dusk,flow} from './world.js'
+import {scene,C,V,time,winter,spring,summer,wind,pi,tau,sin,cos,rand,pick,texture,growth,dusk,flow,isolated} from './world.js'
 export function weather(){
  const geo=new T.InstancedBufferGeometry(),data=[],tone=[]
  const count=11
@@ -36,12 +36,41 @@ export function weather(){
   tone.push(col.r,col.g,col.b,4)
   data.push(rand(-32,32),rand(0,22),rand(-32,32),rand(.032,.078))
  }
+ isolated(()=>{
+  const glows=[0xffe36e,0xffd54f,0xfff296,0xffcf48,0xf2e863]
+  function addFirefly(x,y,z,r){
+   const col=new C(pick(glows)).multiplyScalar(rand(.92,1.14))
+   tone.push(col.r,col.g,col.b,5)
+   data.push(x,y,z,r)
+  }
+  // Defeng Garden pond surface & waterside foliage
+  for(let i=0;i<145;i++){
+   const nearPond=i<95
+   const x=nearPond?rand(-20,20):rand(-24,24)
+   const z=nearPond?rand(-61,-27):rand(-66,-22)
+   const baseY=inPond(x,z)?waterLine:height(x,z)
+   const lift=nearPond?rand(.36,2.35):rand(.55,3.25)
+   addFirefly(x,baseY+lift,z,rand(.019,.036))
+  }
+  // Great Lawn & tree-lined margins
+  for(let i=0;i<155;i++){
+   let x,z
+   if(i<85){
+    x=rand(-26,26);z=rand(3,52)
+   }else if(i<130){
+    x=(i%2?1:-1)*rand(14,29);z=rand(2,54)
+   }else{
+    x=rand(-23,23);z=rand(43,56)
+   }
+   addFirefly(x,height(x,z)+rand(.52,3.45),z,rand(.020,.038))
+  }
+ })
  geo.setAttribute('origin',new T.InstancedBufferAttribute(new Float32Array(data),4));geo.setAttribute('dye',new T.InstancedBufferAttribute(new Float32Array(tone),4));geo.instanceCount=data.length/4
  let m=new T.ShaderMaterial({uniforms:{tm:time,win:winter,spr:spring,sum:summer,gust:wind,born:growth,flow,dusk},side:T.DoubleSide,alphaToCoverage:true,vertexShader:`
- attribute vec4 origin,dye;uniform float tm,win,spr,sum,born;uniform vec4 gust;uniform vec3 flow;uniform float dusk; varying vec3 color; varying vec2 flake;
+ attribute vec4 origin,dye;uniform float tm,win,spr,sum,born;uniform vec4 gust;uniform vec3 flow;uniform float dusk; varying vec3 color; varying vec2 flake; varying float kind;
  mat2 rotate(float a){return mat2(cos(a),-sin(a),sin(a),cos(a));}
  void main(){
- flake=vec2(0.);vec3 p=origin.xyz;float id=origin.x*42.76+origin.z*1.3;float t=tm+id;
+ flake=vec2(0.);kind=0.;vec3 p=origin.xyz;float id=origin.x*42.76+origin.z*1.3;float t=tm+id;
  vec3 v=position*origin.w; color=dye.rgb;
  if(dye.a<1.5){
   v*=1.-smoothstep(.21,.86,max(win,max(spr,sum)));
@@ -68,6 +97,23 @@ export function weather(){
   p.xz+=force*exp(-dot(d,d)*.113)*smoothstep(0.,1.1,age)*exp(-max(0.,age-1.1)*.54)*flow.xz*.74;
   p.y+=amp*(.93+.49*sin(t*4.));v.yz=rotate(amp*6.)*v.yz;
   gl_Position=projectionMatrix*viewMatrix*vec4(p+v,1.);
+ }else if(dye.a>4.5){
+  kind=1.;
+  float fid=id+origin.y*17.31;
+  float show=smoothstep(.18,.88,sum)*smoothstep(.22,.85,dusk)*smoothstep(.48,.96,born);
+  float rate=1.05+.55*fract(sin(fid)*43758.5453);
+  float wave=.5+.5*sin(tm*rate+fid*2.7);
+  float pulse=.12+.88*pow(wave,1.9);
+  p.x+=sin(tm*.42+fid)*1.05+cos(tm*.23+fid*1.7)*.55;
+  p.y+=sin(tm*.55+fid*1.3)*.42+.18*cos(tm*.31+fid*.7);
+  p.z+=cos(tm*.38+fid*1.1)*1.05+sin(tm*.27+fid*1.9)*.55;
+  float dist=length(p-cameraPosition);
+  float angle=float(gl_VertexID-1)*6.2831853/11.;
+  flake=gl_VertexID>0&&gl_VertexID<=12?vec2(cos(angle),sin(angle)):vec2(0.);
+  float size=origin.w*(1.+clamp(dist*.012,0.,.52))*show*(.58+.52*pulse)*smoothstep(.9,3.,dist);
+  v=vec3(flake*size,0.);
+  color*=(.32+1.02*pulse)*show;
+  gl_Position=projectionMatrix*(viewMatrix*vec4(p,1.)+vec4(v,0.));
  }else if(dye.a>3.5){
   p.y-=tm*(.44+.16*cos(id));
   p.x+=sin(t*1.08)*.95+sin(tm*.41)*1.2+tm*.22;
@@ -112,10 +158,12 @@ export function weather(){
   }
   gl_Position=projectionMatrix*(viewMatrix*vec4(p,1.)+vec4(v,0.));
  }
- color*=mix(vec3(1.),vec3(.24,.26,.35),dusk);
- }`,fragmentShader:`varying vec3 color; varying vec2 flake;void main(){
-   // MSAA coverage keeps opaque leaf depth, with a feathered rim only on snow.
-   gl_FragColor=vec4(color,1.-smoothstep(.18,.95,length(flake)));
+ if(dye.a<4.5)color*=mix(vec3(1.),vec3(.24,.26,.35),dusk);
+ }`,fragmentShader:`varying vec3 color; varying vec2 flake; varying float kind;void main(){
+   // MSAA coverage keeps opaque leaf depth, with a feathered rim on snow and crisp glowing cores on fireflies.
+   float r=length(flake);
+   float a=kind>.5?1.-smoothstep(.58,.96,r):1.-smoothstep(.18,.95,r);
+   gl_FragColor=vec4(kind>.5?color*(1.18-.38*r*r):color,a);
  }`})
  let o=new T.Mesh(geo,m);o.name='weather';o.frustumCulled=false;scene.add(o)
 }
