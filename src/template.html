@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#292719">
-<title>南师随园 · 春花 · 盛夏 · 深秋 · 初雪</title>
+<link rel="icon" href="data:,">
+<title>随园四季 · 南京师范大学</title>
+<meta property="og:title" content="随园四季 · 南京师范大学">
+<meta name="description" content="南京师范大学随园校区 3D 校园交互漫游：春花、盛夏、深秋、初雪">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--pad:clamp(24px,3.5vw,68px);--v:clamp(26px,5vh,58px);--top:max(var(--v),env(safe-area-inset-top));--bot:max(var(--v),env(safe-area-inset-bottom));--left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));--ink:#f5f1e9}
@@ -73,20 +76,22 @@ header small{font-size:13px;letter-spacing:.18em}
 @media(max-width:1080px){#season button{padding:0 12px;gap:5px}}
 @media(max-width:960px){#season{font-size:13px}#season button{padding:0 9px;gap:4px}}
 @media(max-width:680px){
- :root{--pad:14px}
- #season{left:calc((100% + var(--left) - var(--right) - 44px)/2);width:min(276px,100% - var(--left) - var(--right) - 126px);font-size:15px;font-weight:600;padding:3px;gap:2px;background:#141612cc;border-color:#fff9e27a}
- #season button{flex:1;min-width:0;padding:0;gap:2.5px;letter-spacing:0;height:36px;color:#fffaf0;text-shadow:0 1px 2px #0009}
+ :root{--pad:14px;--v:20px}
+ nav,footer{bottom:calc(var(--bot) + 58px)}
+ footer{display:flex;gap:7px}
+ #season{left:50%;transform:translateX(-50%);bottom:var(--bot);width:min(362px,calc(100vw - var(--left) - var(--right)));font-size:16px;font-weight:600;padding:4px;gap:3px;background:#141612d8;border-color:#fff9e288}
+ #season button{flex:1;min-width:0;padding:0 4px;gap:4px;letter-spacing:.04em;height:42px;color:#fffaf0;text-shadow:0 1px 2px #0009}
  #season button[aria-pressed=true]{color:#362415;background:#f4eee1;font-weight:600;text-shadow:none}
- #season svg{width:14px;height:14px;flex-shrink:0}
+ #season svg{width:16px;height:16px;flex-shrink:0}
 }
-@media(max-width:369px){#season{font-size:13px}#season button{gap:2px}#season svg{width:12.5px;height:12.5px}}
+@media(max-width:369px){#season{font-size:14.5px}#season button{gap:3px;letter-spacing:0}#season svg{width:14px;height:14px}}
 @media(max-width:320px){#season svg{display:none}}
 #nearby{pointer-events:none;position:fixed;z-index:1;bottom:calc(var(--bot) + 69px);left:50%;max-width:90vw;width:max-content;transform:translate(-50%,5px);text-align:center;font-size:clamp(15px,1.46vw,22px);letter-spacing:.16em;color:#f0ede6;opacity:0;transition:opacity .3s,transform .6s;text-shadow:0 1px 5px #111,0 0 18px #201b18;background:radial-gradient(ellipse closest-side,#221f1b8a,transparent);padding:22px 4em}
 #nearby:after{content:"";display:block;width:38px;height:1px;background:linear-gradient(90deg,transparent,#d7c6aa,transparent);margin:7px auto 0}
 #nearby.on{opacity:1;transform:translate(-50%,0)}
 body:has(#credits:not([hidden])){--bot:max(var(--v),calc(env(safe-area-inset-bottom) + 18px))}
 #credits{position:fixed;bottom:max(5px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:10px Georgia,serif;color:#eeeae2;text-shadow:0 1px 3px #292929;white-space:nowrap;z-index:2}#credits a{color:inherit;text-decoration:none}
-@media(max-width:740px){#nearby{padding:16px 1.1em;bottom:calc(var(--bot) + 137px)}.walking:not(.touring) #nearby{bottom:calc(var(--bot) + 180px)}}
+@media(max-width:740px){#nearby{padding:16px 1.1em;bottom:calc(var(--bot) + 114px)}.walking:not(.touring) #nearby{bottom:calc(var(--bot) + 180px)}}
 #veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:#1e211f;opacity:0}
 #film[aria-pressed=true],#playbar [aria-pressed=true]{color:#44362c;background:#efe9db}
 #playbar{position:fixed;z-index:2;right:var(--right);top:calc(var(--top) + 55px);display:none;align-items:center;background:#20221fb3;backdrop-filter:blur(16px);border:1px solid #fff4;border-radius:30px;padding:3px;gap:2px}
@@ -101,14 +106,14 @@ body:not(.filming) #playbar .take{display:none}
 @media(max-width:480px){aside{gap:5px}header div{display:none}#playbar{top:calc(var(--top) + 47px)}}
 
 #signature{position:fixed;right:var(--right);bottom:max(8px,env(safe-area-inset-bottom));color:#fff9edaa;font:9px/1.2 Georgia,serif;letter-spacing:.045em;text-shadow:0 1px 3px #15130ee0;pointer-events:none;user-select:none;z-index:3}
-@media(max-width:680px){#signature{font-size:8px;bottom:calc(var(--bot) + 94px);right:var(--right)}#credits{font-size:9px}}
+@media(max-width:680px){#signature{font-size:8px;bottom:max(4px,env(safe-area-inset-bottom));right:var(--right)}#credits{font-size:9px}}
 </style>
 </head>
 <body>
 <div id="nearby" role="status"></div>
 <div id="signature">@changzhuo0200</div>
 <div id="credits" hidden><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a></div>
-<header><h1>随园</h1><div><b>SUIYUAN</b><small>南京师范大学</small></div></header>
+<header><h1>随园四季</h1><div><b>SUIYUAN</b><small>南京师范大学</small></div></header>
 <div id="veil"></div>
 <div id="playbar">
 <button class="take" id="fixed" aria-pressed="false" title="同一机位看秋雪交替">定机位</button>
